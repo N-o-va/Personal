@@ -298,7 +298,13 @@
     readouts(currentCurve());
   });
   $("b-reset").addEventListener("click", function () {
-    unpause(); T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
+    // Back to the start of an orbit, frozen until Play: cold panels just out of eclipse,
+    // tracker at its starting voltage, power chart and energy total cleared.
+    S.started = false; S.orbit = false; S.paused = false; S.done = false;
+    S.phase = 0; S.temp = -55; orbitTick(0);
+    T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.iPrev = 0; T.I = 0; T.P = 0;
+    T.trail = []; T.vShown = 1; T.hist = []; resetEnergy();
+    orbitButton(); drawStrip(); readouts(currentCurve());
   });
   syncSliders();
   readouts(currentCurve());
