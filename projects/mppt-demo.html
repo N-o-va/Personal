@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=mppt9">
+  <link rel="stylesheet" href="../assets/css/style.css?v=mppt10">
 </head>
 <body>
   <header class="site-header">
@@ -92,15 +92,13 @@
               <input type="range" id="c-sun" min="0" max="85" step="1" value="20"></label>
             <label class="mppt-ctl"><span>Panel temperature <output id="o-temp"></output></span>
               <input type="range" id="c-temp" min="-70" max="90" step="1" value="28"></label>
-            <label class="mppt-ctl"><span>Tracker step size <output id="o-step">0.30 V</output></span>
-              <input type="range" id="c-step" min="0.05" max="1.5" step="0.05" value="0.3"></label>
             <div class="mppt-btns">
               <button type="button" class="btn btn-primary" id="b-orbit" aria-pressed="false">▶ Play an orbit</button>
               <button type="button" class="btn" id="b-reset">↺ Reset</button>
             </div>
           </div>
         </div>
-        <p class="mppt-hint">Things to try: hit <b>Play an orbit</b> and compare <b>Fixed voltage</b> with the trackers (pause any time; move the sun or temperature slider to leave the orbit). Drag the step size to the right and watch perturb &amp; observe wobble.</p>
+        <p class="mppt-hint">Things to try: hit <b>Play an orbit</b> and compare <b>Fixed voltage</b> with the trackers (pause any time; move the sun or temperature slider to leave the orbit). Watch perturb &amp; observe wobble around the peak while incremental conductance holds still.</p>
       </section>
 
       <div class="cs-layout">
@@ -134,7 +132,7 @@
           <section id="trackers">
             <h2>The three trackers</h2>
             <h3>Perturb and observe</h3>
-            <p>Nudge the voltage. If power went up, keep going the same way; if it went down, turn around. It's simple and very common, but it never stops moving: it wobbles around the peak by about one step. A big step finds the peak fast but wobbles a lot; a small step is precise but slow to follow changes.</p>
+            <p>Nudge the voltage. If power went up, keep going the same way; if it went down, turn around. It's simple and very common, but it never stops moving: it wobbles around the peak by about one step. A big step finds the peak fast but wobbles a lot; a small step is precise but slow to follow changes. The demo uses a fixed 0.3 V step, 12 times a second.</p>
 <pre><code><span class="c"># Perturb and observe, MicroPython-style</span>
 v_ref = <span class="n">1.0</span>              <span class="c"># start low</span>
 direction = <span class="n">1</span>
@@ -191,6 +189,6 @@ p_prev = <span class="n">0</span>
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/mppt.js?v=mppt9"></script>
+  <script src="../assets/js/mppt.js?v=mppt10"></script>
 </body>
 </html>

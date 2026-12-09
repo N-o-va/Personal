@@ -60,7 +60,7 @@
   var VFIX = buildCurve(1, 28).vmpp;   // fixed-voltage baseline: tuned for 28 °C, full sun
 
   /* ---------- State ---------- */
-  var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3,
+  var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3,                // tracker step: fixed 0.3 V at 12 steps/s
             orbit: false, paused: false, done: false, started: false, phase: 0, visible: true };
   var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, trail: [], hist: [],
             I: 0, P: 0 };
@@ -238,7 +238,7 @@
   }
 
   /* ---------- Controls ---------- */
-  var cSun = $("c-sun"), cTemp = $("c-temp"), cStep = $("c-step");
+  var cSun = $("c-sun"), cTemp = $("c-temp");
   var bOrbit = $("b-orbit");
   function resetEnergy() { T.eGot = 0; T.eAv = 0; }
   function syncSliders() {
@@ -273,9 +273,6 @@
   });
   cTemp.addEventListener("input", function () {
     stopOrbit(); S.temp = +cTemp.value; syncSliders(); resetEnergy();
-  });
-  cStep.addEventListener("input", function () {
-    S.step = +cStep.value; $("o-step").textContent = S.step.toFixed(2) + " V"; resetEnergy();
   });
   document.querySelectorAll("[data-algo]").forEach(function (b) {
     b.addEventListener("click", function () {
