@@ -605,7 +605,7 @@ pre .n { color: var(--warn); }
 /* ---------- Maze robot simulator ---------- */
 .maze-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(220px, 1fr); gap: clamp(14px, 3vw, 22px); align-items: start; }
 @media (max-width: 700px) { .maze-grid { grid-template-columns: minmax(0, 1fr); } }
-.maze-canvas { display: block; width: 100%; aspect-ratio: 139 / 177; border-radius: var(--radius); background: var(--surface-2); }
+.maze-canvas { display: block; width: 100%; aspect-ratio: 125 / 170; border-radius: var(--radius); background: var(--surface-2); }
 .maze-states { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
 .maze-states span { font: 500 0.72rem/1 var(--font-mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text-3); transition: background 0.12s, color 0.12s; }
 .maze-states span.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }

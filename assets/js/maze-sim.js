@@ -1,7 +1,8 @@
 /* Maze robot simulator.
    The controller is a line-for-line port of the final Task 4 MicroPython file
-   (thresholds, duty cycles, pulse and pause timings). The maze is the Task 3
-   design traced from its AutoCAD drawing. Motors and sensors are models.
+   (thresholds, duty cycles, pulse and pause timings). The maze is the one from
+   the final Task 4 run, traced from the run video, so its dimensions are
+   estimates. Motors and sensors are models.
    The Kalman filter underneath is display-only: like the real robot, the
    simulated robot drives on the raw readings. */
 (function () {
@@ -9,20 +10,20 @@
   var root = document.getElementById("maze-sim");
   if (!root) return;
 
-  /* ---------- Maze: Task 3 design, traced from the AutoCAD drawing ----------
-     Drawing pixels -> cm: wall 2C is 44.0 in long and spans 399 px.
-     Coordinates are cm with y pointing down (screen orientation). */
-  var CM_PER_PX = 44 * 2.54 / 399;
-  function P(x, y) { return { x: (x - 137) * CM_PER_PX, y: (y - 85) * CM_PER_PX }; }
+  /* ---------- Maze: the final Task 4 run, traced from the video ----------
+     Coordinates are cm, x to the right, y pointing down the board (screen
+     orientation). About 95 x 150 cm with 29-34 cm paths. */
   var WALLS = [
-    [137, 85, 536, 85], [137, 85, 137, 191], [137, 191, 68, 368],            // 2C 2B 2A
-    [247, 191, 428, 191], [247, 191, 170, 405], [428, 191, 428, 465],        // 1B 1A 1C
-    [428, 465, 373, 576], [373, 576, 265, 576],                              // 1D 1E
-    [536, 85, 536, 481], [536, 481, 430, 685], [430, 685, 265, 685]          // 2D 2E 2F
+    [0, 0, 66, 0],        // back wall, left part (the start lane's top end is open)
+    [0, 0, 0, 150],       // long left wall
+    [0, 150, 95, 150],    // front wall
+    [95, 0, 95, 121],     // right wall of the start lane
+    [66, 0, 66, 80],      // divider: the robot goes down one side and back up the other
+    [32, 42, 32, 121],    // inner wall
+    [32, 121, 95, 121]    // inner wall's bottom; the gap below it on the right is the exit
   ].map(function (w) {
-    var a = P(w[0], w[1]), b = P(w[2], w[3]);
-    var dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
-    return { ax: a.x, ay: a.y, bx: b.x, by: b.y, nx: -dy / L, ny: dx / L };
+    var dx = w[2] - w[0], dy = w[3] - w[1], L = Math.hypot(dx, dy);
+    return { ax: w[0], ay: w[1], bx: w[2], by: w[3], nx: -dy / L, ny: dx / L };
   });
   var CORNERS = [];
   WALLS.forEach(function (w) {
@@ -30,8 +31,8 @@
       if (!CORNERS.some(function (k) { return Math.hypot(k.x - c[0], k.y - c[1]) < 0.5; })) CORNERS.push({ x: c[0], y: c[1] });
     });
   });
-  var EXIT_X = P(265, 0).x, EXIT_Y = P(0, 576).y;
-  var VIEW = { x0: -24, y0: -5, x1: 115, y1: 172 };
+  var EXIT_X = 95, EXIT_Y = 121;
+  var VIEW = { x0: -6, y0: -13, x1: 119, y1: 157 };
 
   /* ---------- Robot geometry (cm, body frame: +x forward, +y right) ---------- */
   var BODY = { rear: -11, front: 6.5, half: 5 };
@@ -42,7 +43,8 @@
     side:  { x: 4, y: 6.5, a: Math.PI / 2 }          // faces the right-hand wall
   };
   // collision boxes in the body frame: [rear, front, half-width]
-  var BOXES = [[BODY.rear, BODY.front, BODY.half], [-WHEEL.len, WHEEL.len, WHEEL.half]];
+  var BOXES = [[BODY.rear, BODY.front, BODY.half], [-WHEEL.len, WHEEL.len, WHEEL.half],
+               [2, 6, 7], [6, 8.5, 4]];                     // side and front sensors
 
   /* ---------- Constants copied from AE 1 Task 4.py ---------- */
   var SPEED_A = 24000, SPEED_B = 27000;                // right / left cruise
@@ -178,12 +180,8 @@
   var S;
   var HIST = 40;
   function startPose() {
-    // In the entrance corridor, side sensor ~9 cm from wall 1A, facing up the corridor.
-    var a = P(170, 405), b = P(247, 191);
-    var ux = b.x - a.x, uy = b.y - a.y, L = Math.hypot(ux, uy); ux /= L; uy /= L;
-    var th = Math.atan2(uy, ux), rx = -Math.sin(th), ry = Math.cos(th);
-    var off = SENSORS.side.y + 9;
-    return { x: a.x + ux * 10 - rx * off, y: a.y + uy * 10 - ry * off, th: th };
+    // Top of the start lane, heading down it, side sensor ~8 cm from the divider.
+    return { x: 66 + 8 + SENSORS.side.y, y: 14, th: Math.PI / 2 };
   }
   function reset() {
     var p = startPose();
@@ -233,7 +231,7 @@
 
   function outOfMaze() {
     var o = sensorPose(SENSORS.side);
-    return o.x < EXIT_X && o.y > EXIT_Y;
+    return o.x > EXIT_X && o.y > EXIT_Y;
   }
 
   /* One pass of autonomous_navigation()'s while loop, queued as timed actions. */
@@ -336,7 +334,7 @@
   }
 
   var MAX_T = 360;
-  var FIRST_SEED = 20251257;
+  var FIRST_SEED = 24;
   // Fixed 4 ms physics ticks, so a run plays out the same at any speed or frame rate.
   var TICK = 0.004;
   function advance(dt) {
@@ -355,6 +353,7 @@
       S.trailT += k;
       if (S.trailT > 0.1) { S.trailT = 0; S.trail.push({ x: S.x, y: S.y }); }
       if (S.t > MAX_T) finish("stuck");
+      else if (S.y < -12) finish("lost");             // wandered back out of the open start
     }
   }
 
@@ -397,10 +396,11 @@
     ctx.fillStyle = col["--text-3"];
     ctx.font = "500 " + (11 * px) + "px 'IBM Plex Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText("START", -8, 112);
-    ctx.fillText("← EXIT", -6, 156);
-    ctx.fillText("Task 3 maze", 58, 78);
-    ctx.fillText("paths ≈ 30 cm", 58, 78 + 15 * px);
+    ctx.fillText("START ↓", 80, -4);
+    ctx.fillText("EXIT", 107, 133);
+    ctx.fillText("→", 107, 133 + 14 * px);
+    ctx.textAlign = "left";
+    ctx.fillText("≈ 95 × 150 cm", 0, -4);
 
     // trail
     if (S.trail.length > 1) {
@@ -553,6 +553,7 @@
   function status() {
     var t;
     if (S.done && S.result === "out") t = "Out of the maze in " + fmtT(S.t) + " robot time · " + S.touches + (S.touches === 1 ? " wall touch" : " wall touches");
+    else if (S.done && S.result === "lost") t = "Turned around and left through the start · try another run";
     else if (S.done) t = "Stuck · the robot didn't get out in " + fmtT(MAX_T);
     else if (!S.t) t = "Ready · press Run the maze";
     else if (!running) t = "Paused";

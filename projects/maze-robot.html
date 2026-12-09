@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=maze1">
+  <link rel="stylesheet" href="../assets/css/style.css?v=maze2">
 </head>
 <body>
   <header class="site-header">
@@ -268,7 +268,7 @@
 
           <section id="simulation">
             <h2>Watch it run: the real controller in the real maze</h2>
-            <p>This simulation runs the loop from my final Task 4 file branch for branch: the same thresholds, duty cycles, and pulse and pause timings. The maze is the Task 3 design we navigated, redrawn from the AutoCAD file above. The motors and sensors are models, so the exact path changes a little from run to run, just as it did in the lab.</p>
+            <p>This simulation runs the loop from my final Task 4 file branch for branch: the same thresholds, duty cycles, and pulse and pause timings. The maze is the one from my final run. I traced it from the Task 4 video, so its dimensions (about 95 × 150 cm with 29–34 cm paths) are estimates. The motors and sensors are models, so the path changes a little from run to run, just as it did in the lab.</p>
 
             <div class="widget maze" id="maze-sim" aria-label="Maze robot simulation">
               <div class="widget-head">
@@ -279,7 +279,7 @@
                 </div>
               </div>
               <div class="maze-grid">
-                <canvas class="maze-canvas" role="img" aria-label="Top-down view of the maze with the robot, its path, and the cones of its front and side ultrasonic sensors"></canvas>
+                <canvas class="maze-canvas" role="img" aria-label="Top-down view of the final-run maze with the robot, its path, and the cones of its front and side ultrasonic sensors"></canvas>
                 <div class="maze-side">
                   <div class="maze-states" aria-label="Controller state">
                     <span data-s="AVOIDING">AVOIDING</span><span data-s="AWAY_FROM_WALL">AWAY</span><span data-s="TOWARD_WALL">TOWARD</span><span data-s="WALL_FOLLOWING">FOLLOW</span><span data-s="END">END</span>
@@ -329,7 +329,7 @@
               <li><strong>Controller:</strong> a direct port of <code>autonomous_navigation()</code>. One detail only showed up while porting it: after a turn, the check for room ahead uses the reading taken <em>before</em> the turn, which is always under 15 cm in that branch. So the robot always creeps 0.2 s after a left turn and 0.3 s after a right turn.</li>
               <li><strong>Motors:</strong> speed is linear above a deadband. It's fitted so both of my calibrated pairs (24 000 / 27 000 and 35 000 / 41 500) drive straight, with a small random mismatch each run. The absolute speeds and turn rates are estimates, so the simulated robot brushes a wall now and then. Ours did too, before the clean run.</li>
               <li><strong>Sensors:</strong> two HC-SR04s, modelled from the ElecFreaks datasheet: a 15° cone, 2–400 cm range, and noise of 3 mm plus 1&nbsp;% of the range. Cardboard hit at a steep angle sends the echo away. No echo within 30&nbsp;ms makes <code>get_distance()</code> return −1, and the loop turns that into 100 cm. About 2&nbsp;% of pings also miss at random.</li>
-              <li><strong>A quirk you may see:</strong> at some corners both sensors briefly read open space, so the <code>END</code> rule fires mid-maze. The robot waits 8 s and carries on, exactly as the real code would.</li>
+              <li><strong>Quirks you may see:</strong> during the U-turn around the divider, both sensors can briefly read open space, so the <code>END</code> rule fires mid-maze. The robot waits 8 s and carries on, exactly as the real code would. Roughly one run in twenty also over-corrects coming back up the second lane and drives out through the open start.</li>
             </ul>
 
             <h3>Would a filter have helped?</h3>
@@ -378,6 +378,6 @@
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/maze-sim.js?v=maze1"></script>
+  <script src="../assets/js/maze-sim.js?v=maze2"></script>
 </body>
 </html>
