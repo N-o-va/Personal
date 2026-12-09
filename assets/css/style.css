@@ -529,8 +529,22 @@ pre .n { color: var(--warn); }
 .mppt-check input { accent-color: var(--accent); margin-top: 3px; }
 .mppt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .mppt-btns .btn { padding: 9px 12px; font-size: 0.86rem; }
-.mppt-hint { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.9rem; color: var(--text-2); }
-.mppt-hint b { color: var(--text); font-weight: 600; }
+.mppt-battery { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.mppt-bat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.mppt-bat-head > span { font-weight: 600; }
+.mppt-bat-head em { display: block; font-style: normal; font-weight: 400; font-size: 0.82rem; color: var(--text-3); }
+.mppt-bat-head strong { font: 500 1.6rem/1 var(--font-mono); }
+.mppt-bat-bar { position: relative; height: 22px; margin-right: 8px; border: 1.5px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); }
+.mppt-bat-bar::after { content: ""; position: absolute; right: -8px; top: 5px; width: 5px; height: 9px; border-radius: 0 3px 3px 0; background: var(--border-strong); }
+.mppt-bat-bar > div { position: absolute; left: 2px; top: 2px; bottom: 2px; width: 0; max-width: calc(100% - 4px); border-radius: 3px; }
+.mppt-bat-bar .ideal { background: var(--accent); opacity: 0.22; }
+.mppt-bat-bar .got { background: var(--warn); }
+.mppt-bat-foot { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 8px; font: 500 0.78rem/1.3 var(--font-mono); color: var(--text-2); }
+.mppt-bat-foot i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.mppt-bat-foot i.got { background: var(--warn); }
+.mppt-bat-foot i.ideal { background: var(--accent); opacity: 0.35; }
+.mppt-bat-foot b { color: var(--text); font-weight: 500; }
+.mppt-bat-note { margin: 8px 0 0; font-size: 0.82rem; color: var(--text-3); }
 .mppt .g-grid { stroke: var(--border); stroke-width: 1; }
 .mppt .g-minor { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 4; }
 .mppt .g-axis { stroke: var(--border-strong); stroke-width: 1; }

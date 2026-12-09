@@ -62,7 +62,7 @@
   /* ---------- State ---------- */
   var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3,                // tracker step: fixed 0.3 V at 12 steps/s
             orbit: false, paused: false, done: false, started: false, phase: 0, visible: true };
-  var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, trail: [], hist: [],
+  var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, bGot: 0, bAv: 0, trail: [], hist: [],
             I: 0, P: 0 };
   var curve = null, curveKey = "";
 
@@ -95,14 +95,31 @@
     }
     T.pPrev = P; T.vPrev = v; T.iPrev = I; T.I = I; T.P = P;
     T.v = Math.max(0, Math.min(next, vHi));
-    if (c) { T.eGot += P; T.eAv += c.pmpp; }
+    if (c) { T.eGot += P; T.eAv += c.pmpp; T.bGot += P; T.bAv += c.pmpp; }
     T.trail.push(v); if (T.trail.length > 8) T.trail.shift();
     T.hist.push([P, c ? c.pmpp : 0]); if (T.hist.length > HIST) T.hist.shift();
     T.vShown = v;
   }
 
   /* ---------- Orbit mode ---------- */
-  var ORBIT_S = 36, SUNLIT = 0.63;
+  var ORBIT_S = 36, SUNLIT = 0.63, STEP_HZ = 12;    // tracker runs 12 steps per (demo) second
+  var REAL_ORBIT_S = 92.5 * 60;                     // the real orbit it stands for: ~400 km, ISS-like
+  function orbitG(phase) {
+    return phase < SUNLIT ? Math.max(0.15, Math.cos((phase / SUNLIT - 0.5) * Math.PI * 0.9)) : 0;
+  }
+  function orbitTempEq(G) { return G > 0 ? 15 + 65 * G : -65; }
+  var TEMP_TAU = ORBIT_S * 0.09;
+  // Battery bar scale: energy a perfect tracker collects over a first orbit, rounded up to 0.5 Wh.
+  var BAT_SCALE = (function () {
+    var temp = -55, wh = 0, n = 360, dt = ORBIT_S / n;
+    for (var k = 0; k < n; k++) {
+      var G = orbitG(k / n);
+      temp += (orbitTempEq(G) - temp) * (1 - Math.exp(-dt / TEMP_TAU));
+      var c = buildCurve(G, temp);
+      if (c) wh += c.pmpp * dt * (REAL_ORBIT_S / ORBIT_S) / 3600;
+    }
+    return Math.ceil(wh * 2) / 2;
+  })();
   function orbitTick(dt) {
     var next = S.phase + dt / ORBIT_S;
     if (next >= 1) {                                // one full orbit: stop and hold the results
@@ -111,10 +128,8 @@
       return;
     }
     S.phase = next;
-    var lit = S.phase < SUNLIT;
-    S.G = lit ? Math.max(0.15, Math.cos((S.phase / SUNLIT - 0.5) * Math.PI * 0.9)) : 0;
-    var tEq = lit ? 15 + 65 * S.G : -65;
-    S.temp += (tEq - S.temp) * (1 - Math.exp(-dt / (ORBIT_S * 0.09)));
+    S.G = orbitG(S.phase);
+    S.temp += (orbitTempEq(S.G) - S.temp) * (1 - Math.exp(-dt / TEMP_TAU));
     syncSliders();
   }
 
@@ -155,7 +170,7 @@
   var gMppLbl = el("text", { "class": "mpp-label" }, chart);
   var gOp = el("circle", { r: 6.5, "class": "op-dot" }, chart);
   var gEcl = el("text", { x: (L + R) / 2, y: (TP + B) / 2, "class": "eclipse-label" }, chart);
-  gEcl.textContent = "Eclipse: no sunlight, the battery carries the load";
+  gEcl.textContent = "Eclipse: no sunlight, nothing to harvest";
 
   function drawChart(c) {
     var vis = c ? "visible" : "hidden";
@@ -221,7 +236,17 @@
   }
 
   /* ---------- Readouts ---------- */
+  function battery() {
+    var k = (1 / STEP_HZ) * (REAL_ORBIT_S / ORBIT_S) / 3600;   // W per step -> Wh of real time
+    var got = T.bGot * k, av = T.bAv * k;
+    $("b-wh").textContent = got.toFixed(2) + " Wh";
+    $("b-ideal").textContent = av.toFixed(2) + " Wh";
+    $("b-got-bar").style.width = "calc((100% - 4px) * " + Math.min(1, got / BAT_SCALE).toFixed(4) + ")";
+    $("b-ideal-bar").style.width = "calc((100% - 4px) * " + Math.min(1, av / BAT_SCALE).toFixed(4) + ")";
+    $("b-scope").textContent = S.orbit || !S.started ? "Stored this orbit" : "Stored since your last change";
+  }
   function readouts(c) {
+    battery();
     var v = T.vShown || 0;
     $("r-op").textContent = S.started ? v.toFixed(1) + " V · " + T.I.toFixed(2) + " A" : "–";
     $("r-p").textContent = S.started ? T.P.toFixed(2) + " W" : "–";
@@ -231,7 +256,7 @@
     $("r-energy").textContent = T.eAv > 0 ? (100 * T.eGot / T.eAv).toFixed(1) + "%" : "–";
     var status;
     if (!S.started) status = "Ready · press Play an orbit to start";
-    else if (S.done) status = "Orbit complete · press Play another orbit to go again";
+    else if (S.done) status = "Orbit complete";
     else if (S.orbit) status = "Orbit " + Math.round(S.phase * 100) + "% · " + (S.phase < SUNLIT ? "sunlit" : "eclipse") + (S.paused ? " · paused" : "");
     else status = "Steady conditions";
     $("m-status").textContent = status;
@@ -241,6 +266,7 @@
   var cSun = $("c-sun"), cTemp = $("c-temp");
   var bOrbit = $("b-orbit");
   function resetEnergy() { T.eGot = 0; T.eAv = 0; }
+  function resetBattery() { T.bGot = 0; T.bAv = 0; }
   function syncSliders() {
     var lit = S.G > 0;
     var deg = lit ? Math.round(Math.acos(Math.min(1, S.G)) * 180 / Math.PI) : 85;
@@ -261,7 +287,7 @@
   }
   function newOrbit() {                             // clear the chart and run from the start of an orbit
     S.orbit = true; S.paused = false; S.done = false; S.phase = 0;
-    T.hist = []; resetEnergy(); drawStrip();
+    T.hist = []; resetEnergy(); resetBattery(); drawStrip();
     orbitButton();
   }
   function unpause() {
@@ -269,10 +295,10 @@
     else if (S.paused) { S.paused = false; orbitButton(); }
   }
   cSun.addEventListener("input", function () {
-    stopOrbit(); S.G = Math.cos(cSun.value * Math.PI / 180); syncSliders(); resetEnergy();
+    stopOrbit(); S.G = Math.cos(cSun.value * Math.PI / 180); syncSliders(); resetEnergy(); resetBattery();
   });
   cTemp.addEventListener("input", function () {
-    stopOrbit(); S.temp = +cTemp.value; syncSliders(); resetEnergy();
+    stopOrbit(); S.temp = +cTemp.value; syncSliders(); resetEnergy(); resetBattery();
   });
   document.querySelectorAll("[data-algo]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -300,10 +326,11 @@
     S.started = false; S.orbit = false; S.paused = false; S.done = false;
     S.phase = 0; S.temp = -55; orbitTick(0);
     T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.iPrev = 0; T.I = 0; T.P = 0;
-    T.trail = []; T.vShown = 1; T.hist = []; resetEnergy();
+    T.trail = []; T.vShown = 1; T.hist = []; resetEnergy(); resetBattery();
     orbitButton(); drawStrip(); readouts(currentCurve());
   });
   syncSliders();
+  $("b-scale").textContent = BAT_SCALE.toFixed(1) + " Wh";
   readouts(currentCurve());
 
   /* ---------- Loop: tracker steps at a fixed rate, drawing every frame ---------- */
@@ -311,7 +338,7 @@
     new IntersectionObserver(function (es) { S.visible = es[0].isIntersecting; })
       .observe(chart.closest(".mppt") || chart);
   }
-  var STEP_HZ = 12, acc = 0, last = null;
+  var acc = 0, last = null;
   function frame(now) {
     requestAnimationFrame(frame);
     if (!S.visible) { last = null; return; }
