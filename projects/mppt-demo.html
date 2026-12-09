@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=mppt11">
+  <link rel="stylesheet" href="../assets/css/style.css?v=mppt16">
 </head>
 <body>
   <header class="site-header">
@@ -51,7 +51,7 @@
         <dl class="cs-meta">
           <div><dt>Topic</dt><dd>Spacecraft electrical power systems</dd></div>
           <div><dt>Trackers</dt><dd>Perturb &amp; observe · Incremental conductance · Fixed voltage</dd></div>
-          <div><dt>Model</dt><dd>Based on the GomSpace NanoPower MSP solar panel: 6 × AZUR SPACE 3G30-Advanced cells in series</dd></div>
+          <div><dt>Model</dt><dd><span class="long">Based on the GomSpace NanoPower MSP solar panel: 6 × AZUR SPACE 3G30-Advanced cells in series</span><span class="short">GomSpace MSP panel · 6 AZUR 3G30 cells</span></dd></div>
           <div><dt>Built with</dt><dd>Plain JavaScript and SVG</dd></div>
         </dl>
       </section>
@@ -73,7 +73,10 @@
               <span><i class="op"></i>Operating point</span>
               <span><i class="mpp"></i>True maximum</span>
             </div>
-            <svg id="m-chart" viewBox="0 0 640 320" role="img" aria-label="Power and current of the solar string versus voltage, with the tracker's operating point and the true maximum power point"></svg>
+            <div class="mppt-chart-wrap">
+              <svg id="m-chart" viewBox="0 0 640 320" role="img" aria-label="Power and current of the solar string versus voltage, with the tracker's operating point and the true maximum power point"></svg>
+              <div class="mppt-overlay" aria-hidden="true"><div><b id="ov-eff">–</b> <small>efficiency</small></div><span id="ov-env"></span></div>
+            </div>
             <div class="mppt-legend mppt-legend-strip" aria-hidden="true">
               <span><i class="got"></i>Harvested</span>
               <span><i class="avail"></i>Available at the MPP</span>
@@ -202,6 +205,6 @@ p_prev = <span class="n">0</span>
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/mppt.js?v=mppt11"></script>
+  <script src="../assets/js/mppt.js?v=mppt16"></script>
 </body>
 </html>

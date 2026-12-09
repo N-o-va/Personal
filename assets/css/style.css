@@ -568,3 +568,36 @@ pre .n { color: var(--warn); }
   .mppt .mpp-label { font-size: 18px; }
   .mppt .eclipse-label { font-size: 16px; }
 }
+
+/* MPPT demo: on-graph readout (phones only) and condensed phone layout */
+.mppt-chart-wrap { position: relative; }
+.mppt-overlay {
+  display: none; position: absolute; left: 10%; top: 6%; pointer-events: none;
+  padding: 4px 7px; border-radius: 7px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-family: var(--font-mono); line-height: 1.3;
+}
+.mppt-overlay b { font-size: 1.05rem; font-weight: 500; line-height: 1.2; color: var(--text); }
+.mppt-overlay small { font-size: 0.62rem; color: var(--text-2); }
+.mppt-overlay span { display: block; font-size: 0.62rem; line-height: 1.35; color: var(--text-3); }
+.cs-meta .short { display: none; }
+@media (max-width: 600px) {
+  .cs-meta .long { display: none; }
+  .cs-meta .short { display: inline; }
+  .mppt { display: flex; flex-direction: column; }
+  .mppt .mppt-grid, .mppt .mppt-plots, .mppt .mppt-side { display: contents; }
+  .mppt .widget-head { order: 1; margin-bottom: 8px; }
+  .mppt .widget-head .seg { display: none; }
+  .mppt .mppt-legend:not(.mppt-legend-strip) { order: 2; }
+  .mppt .mppt-chart-wrap { order: 3; }
+  .mppt .mppt-overlay { display: block; }
+  .mppt .mpp-label { display: none; }
+  .mppt .mppt-btns { order: 4; margin: 10px 0 2px; }
+  .mppt .mppt-btns .btn { flex: 1; justify-content: center; }
+  .mppt .mppt-legend-strip { order: 5; }
+  .mppt #m-strip { order: 6; }
+  .mppt .mppt-battery { order: 7; margin-top: 12px; }
+  .mppt .mppt-readout { display: none; }
+  .mppt .mppt-ctl { order: 8; }
+  .mppt .mppt-ctl:first-of-type { margin-top: 16px; }
+}

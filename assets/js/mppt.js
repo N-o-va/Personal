@@ -93,7 +93,7 @@
         if (Math.abs(g) > 0.06 * I / v) next = v + (g > 0 ? 1 : -1) * st;
       }
     }
-    T.pPrev = P; T.vPrev = v; T.iPrev = I; T.I = I; T.P = P;
+    T.pPrev = P; T.vPrev = v; T.iPrev = I; T.I = I; T.P = P; T.Pm = c ? c.pmpp : 0;
     T.v = Math.max(0, Math.min(next, vHi));
     if (c) { T.eGot += P; T.eAv += c.pmpp; T.bGot += P; T.bAv += c.pmpp; }
     T.trail.push(v); if (T.trail.length > 8) T.trail.shift();
@@ -252,7 +252,7 @@
     $("r-p").textContent = S.started ? T.P.toFixed(2) + " W" : "–";
     $("r-mpp").textContent = (c ? c.pmpp : 0).toFixed(2) + " W";
     $("r-vmpp").textContent = c ? "Maximum power point is at " + c.vmpp.toFixed(1) + " V" : "Eclipse: nothing to track";
-    $("r-eff").textContent = S.started && c && c.pmpp > 0.01 ? (100 * T.P / c.pmpp).toFixed(1) + "%" : "–";
+    $("ov-eff").textContent = $("r-eff").textContent = S.started && T.Pm > 0.01 ? Math.min(100, 100 * T.P / T.Pm).toFixed(1) + "%" : "–";
     $("r-energy").textContent = T.eAv > 0 ? (100 * T.eGot / T.eAv).toFixed(1) + "%" : "–";
     var status;
     if (!S.started) status = "Ready · press Play an orbit to start";
@@ -274,6 +274,8 @@
     $("o-sun").textContent = lit ? deg + "° · " + Math.round(S.G * 100) + "% sun" : "eclipse";
     cTemp.value = Math.round(S.temp);
     $("o-temp").textContent = Math.round(S.temp) + " °C";
+    $("ov-env").textContent = (lit ? "Sun " + deg + "°" : "Eclipse") +
+      " · " + Math.round(S.temp) + " °C";
   }
   function orbitButton() {
     bOrbit.textContent = !S.orbit ? "▶ Play an orbit" : S.done ? "▶ Play another orbit"
@@ -329,6 +331,14 @@
     T.trail = []; T.vShown = 1; T.hist = []; resetEnergy(); resetBattery();
     orbitButton(); drawStrip(); readouts(currentCurve());
   });
+  // Phones show only perturb & observe (the algorithm buttons are hidden there).
+  var mq = window.matchMedia ? window.matchMedia("(max-width: 600px)") : null;
+  function phoneMode() {
+    if (mq && mq.matches && S.algo !== "po") document.querySelector('[data-algo="po"]').click();
+  }
+  if (mq) { if (mq.addEventListener) mq.addEventListener("change", phoneMode); else mq.addListener(phoneMode); }
+  phoneMode();
+
   syncSliders();
   $("b-scale").textContent = BAT_SCALE.toFixed(1) + " Wh";
   readouts(currentCurve());
