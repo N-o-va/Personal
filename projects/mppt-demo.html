@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=mppt6">
+  <link rel="stylesheet" href="../assets/css/style.css?v=mppt7">
 </head>
 <body>
   <header class="site-header">
@@ -47,7 +47,7 @@
         <p class="eyebrow">Interactive demo · December 2026 · Spacecraft power</p>
         <h1>Maximum power point tracking, live in your browser</h1>
         <p class="lede">A solar panel only gives its full power at one particular voltage, and on a CubeSat that voltage moves constantly as the satellite turns, heats up and cools down. Maximum power point tracking (MPPT) is the control loop in the power system that keeps finding it. This is a working model of that loop: change the conditions and watch the trackers respond.</p>
-        <!-- TODO(Justin): add a sentence in your own words on why you built this (e.g. getting ready for the TeraLink-1 EPS Lead role). -->
+        <!-- TODO(Justin): add a sentence in your own words on why you built this. -->
         <dl class="cs-meta">
           <div><dt>Topic</dt><dd>Spacecraft electrical power systems</dd></div>
           <div><dt>Trackers</dt><dd>Perturb &amp; observe · Incremental conductance · Fixed voltage</dd></div>
@@ -127,7 +127,7 @@
               <li><strong>Sun angle.</strong> As the satellite rotates, the current a panel produces scales roughly with the cosine of the sun angle, so the curve shrinks and grows over every orbit.</li>
               <li><strong>Temperature.</strong> Panels can swing by more than 100 °C in one orbit. Cold cells have a higher voltage, so the maximum power point moves by several volts. A fixed operating voltage that's right at room temperature is wrong at both extremes, and badly wrong when the panel is hot.</li>
               <li><strong>Eclipse.</strong> In Earth's shadow the arrays produce nothing. When the satellite comes back into sunlight, the panels are at their coldest and the tracker has to find a peak that's moved since it last saw one.</li>
-              <li><strong>Every watt counts.</strong> On <a href="teralink-1.html">TeraLink-1</a> the terahertz payload runs on stored energy, so how efficiently the arrays are harvested decides how quickly the battery recovers between experiments.</li>
+              <li><strong>Every watt counts.</strong> A small satellite's power budget is tight, and power-hungry payloads often run partly on stored energy. How efficiently the arrays are harvested decides how quickly the battery recovers afterwards.</li>
             </ul>
           </section>
 
@@ -178,8 +178,8 @@ p_prev = <span class="n">0</span>
     </div>
 
     <div class="container next">
-      <a href="teralink-1.html">
-        <div><p class="eyebrow">Related project</p><h3>TeraLink-1: powering a terahertz CubeSat</h3></div>
+      <a href="semi-tracker.html">
+        <div><p class="eyebrow">Next project</p><h3>Semi Tracker</h3></div>
         <span aria-hidden="true" style="font-size:1.6rem">→</span>
       </a>
     </div>
@@ -191,6 +191,6 @@ p_prev = <span class="n">0</span>
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/mppt.js?v=mppt6"></script>
+  <script src="../assets/js/mppt.js?v=mppt7"></script>
 </body>
 </html>
