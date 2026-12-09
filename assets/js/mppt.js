@@ -70,7 +70,7 @@
 
   /* ---------- State ---------- */
   var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3, shade: false,
-            orbit: false, paused: false, phase: 0, scan: null, visible: true };
+            orbit: false, paused: false, started: false, phase: 0, scan: null, visible: true };
   var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, trail: [], hist: [],
             I: 0, P: 0 };
   var curve = null, curveKey = "";
@@ -232,14 +232,15 @@
   /* ---------- Readouts ---------- */
   function readouts(c) {
     var v = T.vShown || 0;
-    $("r-op").textContent = v.toFixed(1) + " V · " + T.I.toFixed(2) + " A";
-    $("r-p").textContent = T.P.toFixed(2) + " W";
+    $("r-op").textContent = S.started ? v.toFixed(1) + " V · " + T.I.toFixed(2) + " A" : "–";
+    $("r-p").textContent = S.started ? T.P.toFixed(2) + " W" : "–";
     $("r-mpp").textContent = (c ? c.pmpp : 0).toFixed(2) + " W";
     $("r-vmpp").textContent = c ? "Maximum power point is at " + c.vmpp.toFixed(1) + " V" : "Eclipse: nothing to track";
-    $("r-eff").textContent = c && c.pmpp > 0.01 ? (100 * T.P / c.pmpp).toFixed(1) + "%" : "–";
+    $("r-eff").textContent = S.started && c && c.pmpp > 0.01 ? (100 * T.P / c.pmpp).toFixed(1) + "%" : "–";
     $("r-energy").textContent = T.eAv > 0 ? (100 * T.eGot / T.eAv).toFixed(1) + "%" : "–";
     var status;
-    if (S.scan) status = "Scanning the whole curve…";
+    if (!S.started) status = "Ready · press Play an orbit to start";
+    else if (S.scan) status = "Scanning the whole curve…";
     else if (S.orbit) status = "Orbit " + Math.round(S.phase * 100) + "% · " + (S.phase < SUNLIT ? "sunlit" : "eclipse") + (S.paused ? " · paused" : "");
     else status = "Steady conditions";
     $("m-status").textContent = status;
@@ -288,7 +289,7 @@
   });
   bOrbit.addEventListener("click", function () {
     if (!S.orbit) {                                 // start a fresh orbit, leaving eclipse cold
-      S.orbit = true; S.paused = false; S.phase = 0; S.temp = -55;
+      S.started = true; S.orbit = true; S.paused = false; S.phase = 0; S.temp = -55;
       T.hist = []; resetEnergy(); drawStrip();
     } else {
       S.paused = !S.paused;                         // pause freezes the tracker, charts and readouts
@@ -301,6 +302,7 @@
     unpause(); S.scan = null; T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
   });
   syncSliders();
+  readouts(currentCurve());
 
   /* ---------- Loop: tracker steps at a fixed rate, drawing every frame ---------- */
   if ("IntersectionObserver" in window) {
@@ -313,7 +315,11 @@
     if (!S.visible) { last = null; return; }
     var dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (S.paused) { drawChart(currentCurve()); return; }
+    if (S.paused || !S.started) {                   // frozen: paused, or waiting for Play
+      var fc = currentCurve(); drawChart(fc);
+      if (!S.started) readouts(fc);                 // keep "available" in step with the sliders
+      return;
+    }
     if (S.orbit) orbitTick(dt);
     var c = currentCurve();
     acc += dt;
