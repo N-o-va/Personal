@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t d">
+  <title id="t">Solar panel power curve</title>
+  <desc id="d">A solar panel's power-voltage curve rising to a peak, the maximum power point, with the tracker's operating point just beside it and the current curve dashed above.</desc>
+  <style>
+    .bg{fill:#f1f4fb}
+    .grid{fill:none;stroke:#dde3ef;stroke-width:1}
+    .axis{fill:none;stroke:#9aa0aa;stroke-width:1.5}
+    .p{fill:none;stroke:#1f5bd8;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+    .area{fill:#1f5bd8;opacity:.08}
+    .i{fill:none;stroke:#7a808b;stroke-width:2.5;stroke-dasharray:8 7}
+    .mpp{fill:none;stroke:#1f5bd8;stroke-width:3}
+    .op{fill:#c98545;stroke:#f1f4fb;stroke-width:3}
+    .sun{fill:#c98545}
+    .ray{stroke:#c98545;stroke-width:3;stroke-linecap:round}
+    .lbl{fill:#4a4f59;font:500 15px "IBM Plex Mono",ui-monospace,monospace}
+    @media (prefers-color-scheme: dark){
+      .bg{fill:#1a1e26}.grid{stroke:#262b35}.axis{stroke:#4a515e}
+      .p{stroke:#7ea6ff}.area{fill:#7ea6ff}.mpp{stroke:#7ea6ff}.i{stroke:#838a96}
+      .op{stroke:#1a1e26}.lbl{fill:#b0b6c1}
+    }
+  </style>
+  <rect class="bg" width="640" height="400"/>
+  <g class="grid">
+    <path d="M60 280H560M60 220H560M60 160H560M60 100H560"/>
+    <path d="M160 340V60M260 340V60M360 340V60M460 340V60"/>
+  </g>
+  <path class="axis" d="M60 60V340H560"/>
+  <path class="area" d="M60 340 C 250 235 370 150 430 112 Q 448 101 462 118 C 480 145 500 240 515 340 Z"/>
+  <path class="i" d="M60 92 L 395 97 C 455 106 492 175 515 340"/>
+  <path class="p" d="M60 340 C 250 235 370 150 430 112 Q 448 101 462 118 C 480 145 500 240 515 340"/>
+  <circle class="mpp" cx="445" cy="108" r="11"/>
+  <circle class="op" cx="430" cy="112" r="8"/>
+  <text class="lbl" x="400" y="80">MPP</text>
+  <g transform="translate(570 52)">
+    <circle class="sun" r="13"/>
+    <path class="ray" d="M0 -21V-27M0 21V27M-21 0H-27M21 0H27M15 -15L19 -19M-15 15L-19 19M15 15L19 19M-15 -15L-19 -19"/>
+  </g>
+  <text class="lbl" x="530" y="366">V</text>
+  <text class="lbl" x="34" y="72">P</text>
+</svg>

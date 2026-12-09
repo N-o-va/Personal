@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPPT demo · Justin Worachek</title>
+  <meta name="description" content="An interactive maximum-power-point-tracking simulator: a CubeSat solar string model with perturb-and-observe, incremental conductance and fixed-voltage trackers.">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="../index.html"><span class="brand-mark brand-logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#16181d"/>
+  <g transform="translate(-1 2.5)">
+    <g fill="none" stroke="#c98545" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 15 V38 L18 44 H13"/>
+      <path d="M33 15 V39 L38 44 L43 39 V29"/>
+      <path d="M43 39 L48 44 L53 39 V15"/>
+    </g>
+    <g fill="#16181d" stroke="#c98545" stroke-width="2.4">
+      <circle cx="24" cy="15" r="3.2"/><circle cx="13" cy="44" r="3.2"/>
+      <circle cx="33" cy="15" r="3.2"/><circle cx="53" cy="15" r="3.2"/><circle cx="43" cy="29" r="3.2"/>
+    </g>
+  </g>
+</svg></span>Justin Worachek</a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="Main">
+        <a href="../index.html#work" aria-current="page">Work</a>
+        <a href="../index.html#skills">Skills</a>
+        <a href="../index.html#about">About</a>
+        <a class="btn" href="../index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="cs-hero">
+        <a class="back" href="../index.html#work">← All projects</a>
+        <p class="eyebrow">Interactive demo · December 2026 · Spacecraft power</p>
+        <h1>Maximum power point tracking, live in your browser</h1>
+        <p class="lede">A solar panel only gives its full power at one particular voltage, and on a CubeSat that voltage moves constantly as the satellite turns, heats up and cools down. Maximum power point tracking (MPPT) is the control loop in the power system that keeps finding it. This is a working model of that loop: change the conditions and watch the trackers respond.</p>
+        <!-- TODO(Justin): add a sentence in your own words on why you built this (e.g. getting ready for the TeraLink-1 EPS Lead role). -->
+        <dl class="cs-meta">
+          <div><dt>Topic</dt><dd>Spacecraft electrical power systems</dd></div>
+          <div><dt>Trackers</dt><dd>Perturb &amp; observe · Incremental conductance · Fixed voltage</dd></div>
+          <div><dt>Model</dt><dd>6-cell triple-junction string, single-diode cells, bypass diodes</dd></div>
+          <div><dt>Built with</dt><dd>Plain JavaScript and SVG</dd></div>
+        </dl>
+      </section>
+
+      <section class="widget mppt" id="demo" aria-label="Interactive MPPT simulator">
+        <div class="widget-head">
+          <p>Live simulation · <span id="m-status">Steady conditions</span></p>
+          <div class="seg" role="group" aria-label="Tracking algorithm">
+            <button type="button" data-algo="po" aria-pressed="true">Perturb &amp; observe</button>
+            <button type="button" data-algo="inc" aria-pressed="false">Incremental conductance</button>
+            <button type="button" data-algo="fixed" aria-pressed="false">Fixed voltage</button>
+          </div>
+        </div>
+        <div class="mppt-grid">
+          <div class="mppt-plots">
+            <div class="mppt-legend" aria-hidden="true">
+              <span><i></i>Power</span>
+              <span><i class="cur"></i>Current</span>
+              <span><i class="op"></i>Operating point</span>
+              <span><i class="mpp"></i>True maximum</span>
+            </div>
+            <svg id="m-chart" viewBox="0 0 640 320" role="img" aria-label="Power and current of the solar string versus voltage, with the tracker's operating point and the true maximum power point"></svg>
+            <div class="mppt-legend mppt-legend-strip" aria-hidden="true">
+              <span><i class="got"></i>Harvested</span>
+              <span><i class="avail"></i>Available at the MPP</span>
+              <span><i class="ecl"></i>Eclipse</span>
+            </div>
+            <svg id="m-strip" viewBox="0 0 640 96" role="img" aria-label="Harvested power compared with available power over the last few seconds"></svg>
+          </div>
+          <div class="mppt-side">
+            <div class="mppt-readout">
+              <div class="fact wide"><span>Tracking efficiency, right now</span><strong id="r-eff">–</strong><span>Energy captured since last change: <b id="r-energy">–</b></span></div>
+              <div class="fact"><span>Harvested</span><strong id="r-p">–</strong></div>
+              <div class="fact"><span>Available at the MPP</span><strong id="r-mpp">–</strong></div>
+              <div class="fact wide"><span>Operating point</span><strong id="r-op">–</strong><span id="r-vmpp">&nbsp;</span></div>
+            </div>
+            <label class="mppt-ctl"><span>Sun angle <output id="o-sun"></output></span>
+              <input type="range" id="c-sun" min="0" max="85" step="1" value="20"></label>
+            <label class="mppt-ctl"><span>Panel temperature <output id="o-temp"></output></span>
+              <input type="range" id="c-temp" min="-70" max="90" step="1" value="28"></label>
+            <label class="mppt-ctl"><span>Tracker step size <output id="o-step">0.30 V</output></span>
+              <input type="range" id="c-step" min="0.05" max="1.5" step="0.05" value="0.3"></label>
+            <label class="mppt-check"><input type="checkbox" id="c-shade"> <span>Partial shading: half the string gets only 60% of the light</span></label>
+            <div class="mppt-btns">
+              <button type="button" class="btn btn-primary" id="b-orbit" aria-pressed="false">▶ Play an orbit</button>
+              <button type="button" class="btn" id="b-scan">Scan for global peak</button>
+              <button type="button" class="btn" id="b-reset">Restart tracker</button>
+            </div>
+          </div>
+        </div>
+        <p class="mppt-hint">Things to try: hit <b>Play an orbit</b> and compare <b>Fixed voltage</b> with the trackers. Drag the step size to the right and watch perturb &amp; observe wobble. Turn on <b>Partial shading</b>, press <b>Restart tracker</b>, and see where it gets stuck.</p>
+      </section>
+
+      <div class="cs-layout">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#how">How MPPT works</a></li>
+            <li><a href="#orbit">Why it matters in orbit</a></li>
+            <li><a href="#trackers">The three trackers</a></li>
+            <li><a href="#shading">The partial-shading trap</a></li>
+            <li><a href="#model">The model behind it</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <section id="how">
+            <h2>How MPPT works</h2>
+            <p>Short a solar panel (0 V) and you get its full current but no power. Leave it open-circuit and you get its full voltage but no current. In between, power rises to a peak at the "knee" of the current curve and then drops off a cliff. That peak is the <strong>maximum power point</strong>.</p>
+            <p>The panel doesn't choose where it sits on that curve. The power system's DC-DC converter does, by setting the panel's operating voltage. An MPPT algorithm decides what that voltage should be, many times a second, using only the voltage and current it can measure.</p>
+          </section>
+
+          <section id="orbit">
+            <h2>Why it matters in orbit</h2>
+            <ul>
+              <li><strong>Sun angle.</strong> As the satellite rotates, the current a panel produces scales roughly with the cosine of the sun angle, so the curve shrinks and grows over every orbit.</li>
+              <li><strong>Temperature.</strong> Panels can swing by more than 100 °C in one orbit. Cold cells have a higher voltage, so the maximum power point moves by several volts. A fixed operating voltage that's right at room temperature is wrong at both extremes, and badly wrong when the panel is hot.</li>
+              <li><strong>Eclipse.</strong> In Earth's shadow the arrays produce nothing. When the satellite comes back into sunlight, the panels are at their coldest and the tracker has to find a peak that's moved since it last saw one.</li>
+              <li><strong>Every watt counts.</strong> On <a href="teralink-1.html">TeraLink-1</a> the terahertz payload runs on stored energy, so how efficiently the arrays are harvested decides how quickly the battery recovers between experiments.</li>
+            </ul>
+          </section>
+
+          <section id="trackers">
+            <h2>The three trackers</h2>
+            <h3>Perturb and observe</h3>
+            <p>Nudge the voltage. If power went up, keep going the same way; if it went down, turn around. It's simple and very common, but it never stops moving: it wobbles around the peak by about one step. A big step finds the peak fast but wobbles a lot; a small step is precise but slow to follow changes.</p>
+<pre><code><span class="c"># Perturb and observe, MicroPython-style</span>
+v_ref = <span class="n">1.0</span>              <span class="c"># start low</span>
+direction = <span class="n">1</span>
+p_prev = <span class="n">0</span>
+<span class="k">while</span> True:
+    p = read_voltage() * read_current()
+    <span class="k">if</span> p &lt; p_prev:
+        direction = -direction   <span class="c"># power fell: we stepped past the peak</span>
+    v_ref += direction * STEP
+    set_converter_voltage(v_ref)
+    p_prev = p</code></pre>
+            <h3>Incremental conductance</h3>
+            <p>At the peak, the slope of the power curve is zero, which works out to <code>dI/dV = −I/V</code>. Comparing those two numbers tells the tracker which side of the peak it's on, so it can stop at the peak and hold still until the conditions change. The price is more maths per step and more sensitivity to noisy current readings.</p>
+            <h3>Fixed voltage</h3>
+            <p>No tracking at all: hold the panel at the voltage that's best at 28 °C in full sun. It's here as the baseline, to show what the trackers are worth.</p>
+          </section>
+
+          <section id="shading">
+            <h2>The partial-shading trap</h2>
+            <p>When part of an array is shaded, by an antenna, a deployable or the satellite's own structure, bypass diodes let the shaded cells drop out instead of dragging the whole string down. The side effect is a power curve with <strong>two peaks</strong>.</p>
+            <p>Perturb and observe climbs from low voltage, reaches the first peak and stops there, because every step away from it looks worse, even when the other peak is higher. The usual fix is to sweep the whole curve every so often and restart the tracker at the best point found. That's what <b>Scan for global peak</b> does in the demo above.</p>
+          </section>
+
+          <section id="model">
+            <h2>The model behind it</h2>
+            <p>The string is six triple-junction cells in series, split into two three-cell halves, each with its own bypass diode. Each half follows the ideal single-diode equation:</p>
+            <pre><code>I = I<sub>sc</sub> − I<sub>0</sub> · (e<sup>V / (n · N<sub>s</sub> · kT/q)</sup> − 1)</code></pre>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Parameter (per cell)</th><th>Value</th></tr></thead>
+                <tbody>
+                  <tr><td>Open-circuit voltage at 28 °C, full sun</td><td>2.70 V</td></tr>
+                  <tr><td>Short-circuit current at 28 °C, full sun</td><td>0.52 A</td></tr>
+                  <tr><td>Voltage temperature coefficient</td><td>−6.2 mV/°C</td></tr>
+                  <tr><td>Current temperature coefficient</td><td>+0.35 mA/°C</td></tr>
+                  <tr><td>Ideality factor (three junctions stacked)</td><td>3.6</td></tr>
+                  <tr><td>Bypass diode drop</td><td>0.4 V</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>These are illustrative values in the range of commercial space-grade cells, not TeraLink-1 hardware data. To keep it simple, the model leaves out series and shunt resistance, converter losses, sensor noise and the converter's own dynamics. The "orbit" is sped up to 36 seconds, with about 37% of it in eclipse.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <div class="container next">
+      <a href="teralink-1.html">
+        <div><p class="eyebrow">Related project</p><h3>TeraLink-1: powering a terahertz CubeSat</h3></div>
+        <span aria-hidden="true" style="font-size:1.6rem">→</span>
+      </a>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <span>© <span data-year>2026</span> Justin Worachek</span>
+      <span>Plain HTML, CSS and JavaScript.</span>
+    </div>
+  </footer>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/mppt.js"></script>
+</body>
+</html>

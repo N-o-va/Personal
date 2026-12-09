@@ -499,3 +499,58 @@ pre .n { color: var(--warn); }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* ---------- MPPT demo ---------- */
+.mppt { margin: 0 0 clamp(40px, 6vw, 64px); }
+.mppt-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); gap: clamp(16px, 3vw, 28px); align-items: start; }
+@media (max-width: 880px) { .mppt-grid { grid-template-columns: minmax(0, 1fr); } }
+.mppt svg { width: 100%; height: auto; display: block; }
+.mppt-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 0.76rem/1.2 var(--font-mono); color: var(--text-2); margin-bottom: 4px; }
+.mppt-legend-strip { margin-top: 10px; }
+.mppt-legend i { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+.mppt-legend i.cur { border-top: 2px dashed var(--text-3); }
+.mppt-legend i.op { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--warn); }
+.mppt-legend i.mpp { width: 11px; height: 11px; border: 2px solid var(--accent); border-radius: 50%; }
+.mppt-legend i.got { border-top-color: var(--warn); }
+.mppt-legend i.avail { border-top: 2px dashed var(--accent); }
+.mppt-legend i.ecl { height: 10px; border: 0; background: var(--text-3); opacity: 0.25; }
+.mppt-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.mppt-readout .fact { padding: 10px 12px; }
+.mppt-readout .fact.wide { grid-column: 1 / -1; }
+.mppt-readout .fact span { display: block; font-size: 0.78rem; }
+.mppt-readout .fact strong { font: 500 1.05rem/1.4 var(--font-mono); letter-spacing: 0; }
+.mppt-readout .fact:first-child strong { font-size: 1.6rem; }
+.mppt-readout b { color: var(--text-2); font-family: var(--font-mono); font-weight: 500; }
+.mppt-ctl { display: block; margin-bottom: 12px; }
+.mppt-ctl > span { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; color: var(--text-2); }
+.mppt-ctl output { font: 500 0.8rem/1.9 var(--font-mono); color: var(--text); }
+.mppt-ctl input[type="range"] { width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.mppt-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.88rem; color: var(--text-2); margin: 4px 0 16px; line-height: 1.45; }
+.mppt-check input { accent-color: var(--accent); margin-top: 3px; }
+.mppt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.mppt-btns .btn { padding: 9px 12px; font-size: 0.86rem; }
+.mppt-hint { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.9rem; color: var(--text-2); }
+.mppt-hint b { color: var(--text); font-weight: 600; }
+.mppt .g-grid { stroke: var(--border); stroke-width: 1; }
+.mppt .g-minor { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 4; }
+.mppt .g-axis { stroke: var(--border-strong); stroke-width: 1; }
+.mppt .g-tick { fill: var(--text-3); font: 400 11px var(--font-mono); }
+.mppt .g-title { fill: var(--text-2); font: 500 12px var(--font-sans); }
+.mppt .p-area { fill: var(--accent); opacity: 0.08; }
+.mppt .p-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.mppt .i-line { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.mppt .op-line { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
+.mppt .op-dot { fill: var(--warn); stroke: var(--surface); stroke-width: 2; }
+.mppt .op-trail { fill: var(--warn); }
+.mppt .mpp-dot { fill: none; stroke: var(--accent); stroke-width: 2; }
+.mppt .mpp-label { fill: var(--text); font: 500 12px var(--font-mono); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.mppt .eclipse-label { fill: var(--text-3); font: 500 13px var(--font-mono); text-anchor: middle; }
+.mppt .s-avail { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mppt .s-got { fill: none; stroke: var(--warn); stroke-width: 2; }
+.mppt .s-ecl { fill: var(--text-3); opacity: 0.18; }
+@media (max-width: 600px) {
+  .mppt .g-tick { font-size: 17px; }
+  .mppt .g-title { font-size: 18px; }
+  .mppt .mpp-label { font-size: 18px; }
+  .mppt .eclipse-label { font-size: 16px; }
+}
