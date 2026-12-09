@@ -1,6 +1,7 @@
 /* Maze robot simulator.
-   The controller is a line-for-line port of the final Task 4 MicroPython file
-   (thresholds, duty cycles, pulse and pause timings). The maze is the one from
+   The controller follows the final Task 4 MicroPython file's
+   rules (thresholds, duty pairs, pivot turns), driving continuously instead of
+   pulsing and pausing. The maze is the one from
    the final Task 4 run, traced from the run video, so its dimensions are
    estimates. Motors and sensors are models.
    The Kalman filter underneath is display-only: like the real robot, the
@@ -12,15 +13,15 @@
 
   /* ---------- Maze: the final Task 4 run, traced from the video ----------
      Coordinates are cm, x to the right, y pointing down the board (screen
-     orientation). About 95 x 150 cm with 29-34 cm paths. */
+     orientation). About 105 x 150 cm with 32-38 cm paths. */
   var WALLS = [
-    [0, 0, 66, 0],        // back wall, left part (the start lane's top end is open)
+    [0, 0, 73, 0],        // back wall, left part (the start lane's top end is open)
     [0, 0, 0, 150],       // long left wall
-    [0, 150, 95, 150],    // front wall
-    [95, 0, 95, 121],     // right wall of the start lane
-    [66, 0, 66, 80],      // divider: the robot goes down one side and back up the other
-    [32, 42, 32, 121],    // inner wall
-    [32, 121, 95, 121]    // inner wall's bottom; the gap below it on the right is the exit
+    [0, 150, 105, 150],   // front wall
+    [105, 0, 105, 121],   // right wall of the start lane
+    [73, 0, 73, 80],      // divider: the robot goes down one side and back up the other
+    [35, 42, 35, 121],    // inner wall
+    [35, 121, 105, 121]   // inner wall's bottom; the gap below it on the right is the exit
   ].map(function (w) {
     var dx = w[2] - w[0], dy = w[3] - w[1], L = Math.hypot(dx, dy);
     return { ax: w[0], ay: w[1], bx: w[2], by: w[3], nx: -dy / L, ny: dx / L };
@@ -31,8 +32,8 @@
       if (!CORNERS.some(function (k) { return Math.hypot(k.x - c[0], k.y - c[1]) < 0.5; })) CORNERS.push({ x: c[0], y: c[1] });
     });
   });
-  var EXIT_X = 95, EXIT_Y = 121;
-  var VIEW = { x0: -6, y0: -13, x1: 119, y1: 157 };
+  var EXIT_X = 105, EXIT_Y = 121;
+  var VIEW = { x0: -6, y0: -13, x1: 129, y1: 157 };
 
   /* ---------- Robot geometry (cm, body frame: +x forward, +y right) ---------- */
   var BODY = { rear: -11, front: 6.5, half: 5 };
@@ -51,6 +52,7 @@
   var SPEED_A_TURN = 24500, SPEED_B_TURN = 31000;
   var TURN_A = 35000, TURN_B = 41500;                  // speed_a / speed_b in turn_left/right
   var FRONT_DANGER = 15, SIDE_OPTIMAL = 10, SIDE_MIN = 7, SIDE_MAX = 20;
+  var END_READS = 5;                                   // continuous version only (see controller)
 
   /* ---------- Motor model ----------
      Linear above a deadband, fitted so both calibrated pairs drive straight:
@@ -178,10 +180,10 @@
 
   /* ---------- Simulation state ---------- */
   var S;
-  var HIST = 40;
+  var HIST = 100;
   function startPose() {
     // Top of the start lane, heading down it, side sensor ~8 cm from the divider.
-    return { x: 66 + 8 + SENSORS.side.y, y: 14, th: Math.PI / 2 };
+    return { x: 73 + 8 + SENSORS.side.y, y: 14, th: Math.PI / 2 };
   }
   function reset() {
     var p = startPose();
@@ -195,7 +197,7 @@
       odo: 0, odoAbs: 0, pivoted: false,
       kf: { front: KF(), side: KF() }, hist: [], nRead: 0, nTimeout: 0, nRej: 0,
       err: { raw: 0, est: 0, n: 0 },
-      done: false, result: null, falseEnds: 0, acc: 0
+      done: false, result: null, falseEnds: 0, acc: 0, endRun: 0
     };
   }
 
@@ -245,49 +247,42 @@
     hold(senseT);
     log("State: " + S.codeState + " | Front: " + front.toFixed(1) + "cm | Side: " + side.toFixed(1) + "cm");
 
-    if (side > 50 && front > 50) {
+    // END needs five open readings in a row (0.5 s). Reading ten times a second,
+    // a single stray timeout would otherwise stop the robot for 8 s.
+    S.endRun = side > 50 && front > 50 ? S.endRun + 1 : 0;
+    if (S.endRun >= END_READS) {
       log("end", "st");
       if (outOfMaze()) { finish("out"); return; }
-      S.falseEnds++;
+      S.falseEnds++; S.endRun = 0;
       stopFor(8, "END");
     }
+    // Same rules, thresholds and duty pairs as the real file, but steering
+    // continuously: no stop-and-re-measure pause after each move.
     if (front < FRONT_DANGER) {
       S.codeState = "AVOIDING";
-      stopFor(0.5, "AVOIDING");
       if (side < SIDE_MAX) {
         log("Turning left (away from wall)", "st");
         act(-TURN_B, TURN_A, 0.175, "AVOIDING", true);     // turn_left()
-        stopFor(0.5, "AVOIDING");
-        act(SPEED_B, SPEED_A, 0.2, "AVOIDING");             // front_dist > FRONT_CAUTION is never true here
-        stopFor(0.5, "AVOIDING");
       } else {
         log("Turning right (toward open space)", "st");
         act(TURN_B, -TURN_A, 0.18, "AVOIDING", true);      // turn_right()
-        stopFor(0.5, "AVOIDING");
-        act(SPEED_B, SPEED_A, 0.3, "AVOIDING");
-        stopFor(0.5, "AVOIDING");
       }
-      stopFor(0.5, "AVOIDING");
+      act(SPEED_B, SPEED_A, 0, "AVOIDING");                 // drive on straight away
       S.codeState = "EXPLORING";
     } else if (side < SIDE_MIN) {
       S.codeState = "AWAY_FROM_WALL";
-      act(SPEED_B >> 1, SPEED_A, 0.2, "AWAY_FROM_WALL");
-      act(SPEED_B, SPEED_A, 0.1, "AWAY_FROM_WALL");
-      stopFor(0.5, "AWAY_FROM_WALL");
+      act(SPEED_B >> 1, SPEED_A, 0, "AWAY_FROM_WALL");
     } else if (side > SIDE_OPTIMAL) {
       S.codeState = "TOWARD_WALL";
-      act(SPEED_B_TURN, SPEED_A_TURN, 0.2, "TOWARD_WALL");
-      act(SPEED_B, SPEED_A, 0.1, "TOWARD_WALL");
-      stopFor(0.5, "TOWARD_WALL");
+      act(SPEED_B_TURN, SPEED_A_TURN, 0, "TOWARD_WALL");
     } else if (side > SIDE_MIN && side < SIDE_MAX) {
       S.codeState = "WALL_FOLLOWING";
-      act(SPEED_B, SPEED_A, 0.5, "WALL_FOLLOWING");
-      stopFor(0.5, "WALL_FOLLOWING");
+      act(SPEED_B, SPEED_A, 0, "WALL_FOLLOWING");
     } else {
       S.codeState = "EXPLORING";
-      act(SPEED_B, SPEED_A, 0, "EXPLORING");                // motors stay on
+      act(SPEED_B, SPEED_A, 0, "EXPLORING");
     }
-    hold(0.1);                                              // utime.sleep(0.1)
+    hold(0.1);                                              // utime.sleep(0.1): motors keep running
   }
 
   function finish(kind) {
@@ -334,7 +329,7 @@
   }
 
   var MAX_T = 360;
-  var FIRST_SEED = 24;
+  var FIRST_SEED = 1;
   // Fixed 4 ms physics ticks, so a run plays out the same at any speed or frame rate.
   var TICK = 0.004;
   function advance(dt) {
@@ -396,11 +391,11 @@
     ctx.fillStyle = col["--text-3"];
     ctx.font = "500 " + (11 * px) + "px 'IBM Plex Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText("START ↓", 80, -4);
-    ctx.fillText("EXIT", 107, 133);
-    ctx.fillText("→", 107, 133 + 14 * px);
+    ctx.fillText("START ↓", 89, -4);
+    ctx.fillText("EXIT", 117, 133);
+    ctx.fillText("→", 117, 133 + 14 * px);
     ctx.textAlign = "left";
-    ctx.fillText("≈ 95 × 150 cm", 0, -4);
+    ctx.fillText("≈ 105 × 150 cm", 0, -4);
 
     // trail
     if (S.trail.length > 1) {
@@ -503,7 +498,7 @@
       if (r.rej) {
         el("path", { d: "M" + (x - 4) + " " + (y - 4) + "L" + (x + 4) + " " + (y + 4) + "M" + (x - 4) + " " + (y + 4) + "L" + (x + 4) + " " + (y - 4), "class": "k-rej", fill: "none" }, g);
       } else {
-        el("circle", { cx: x, cy: y, r: 3, "class": "k-raw" }, g);
+        el("circle", { cx: x, cy: y, r: 2.4, "class": "k-raw" }, g);
       }
     });
   }
@@ -548,7 +543,7 @@
     status();
   }
 
-  var running = false, visible = true, last = 0, speed = 4;
+  var running = false, visible = true, last = 0, speed = 1;
   var runBtn = $("z-run");
   function status() {
     var t;

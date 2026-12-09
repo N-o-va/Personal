@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=maze2">
+  <link rel="stylesheet" href="../assets/css/style.css?v=maze3">
 </head>
 <body>
   <header class="site-header">
@@ -267,15 +267,15 @@
           </section>
 
           <section id="simulation">
-            <h2>Watch it run: the real controller in the real maze</h2>
-            <p>This simulation runs the loop from my final Task 4 file branch for branch: the same thresholds, duty cycles, and pulse and pause timings. The maze is the one from my final run. I traced it from the Task 4 video, so its dimensions (about 95 × 150 cm with 29–34 cm paths) are estimates. The motors and sensors are models, so the path changes a little from run to run, just as it did in the lab.</p>
+            <h2>Watch it run: my controller in the final-run maze</h2>
+            <p>This simulation uses the rules from my final Task 4 file: the same priority order, thresholds, duty-cycle pairs and pivot turns. One thing is different. My real robot drove a short pulse and then stopped for 0.5 s before every reading, which made it move in jerks. Here it steers continuously, reading the sensors every 0.1 s. The maze is the one from my final run. I traced it from the Task 4 video, so its size (about 105 × 150 cm with 32–38 cm paths) is an estimate. The motors and sensors are models, so the path changes a little from run to run, just as it did in the lab.</p>
 
             <div class="widget maze" id="maze-sim" aria-label="Maze robot simulation">
               <div class="widget-head">
                 <p>Simulation · <span id="z-status">Ready · press Run the maze</span></p>
                 <div class="seg" role="group" aria-label="Simulation speed">
-                  <button type="button" data-speed="1" aria-pressed="false">1× real time</button>
-                  <button type="button" data-speed="4" aria-pressed="true">4×</button>
+                  <button type="button" data-speed="1" aria-pressed="true">1× real time</button>
+                  <button type="button" data-speed="3" aria-pressed="false">3×</button>
                 </div>
               </div>
               <div class="maze-grid">
@@ -326,10 +326,10 @@
 
             <h3>What the simulation models</h3>
             <ul>
-              <li><strong>Controller:</strong> a direct port of <code>autonomous_navigation()</code>. One detail only showed up while porting it: after a turn, the check for room ahead uses the reading taken <em>before</em> the turn, which is always under 15 cm in that branch. So the robot always creeps 0.2 s after a left turn and 0.3 s after a right turn.</li>
+              <li><strong>Controller:</strong> the rules of <code>autonomous_navigation()</code> in the same order, with the same 15 / 7 / 10 / 20 / 50 cm thresholds, duty pairs and timed 0.175 s and 0.18 s pivots. I removed the stop-and-wait after each move, so the motors keep running between readings. Reading ten times as often meant one more change: <code>END</code> now waits for five open readings in a row instead of one. Otherwise a single stray timeout would stop the robot for 8 s.</li>
               <li><strong>Motors:</strong> speed is linear above a deadband. It's fitted so both of my calibrated pairs (24 000 / 27 000 and 35 000 / 41 500) drive straight, with a small random mismatch each run. The absolute speeds and turn rates are estimates, so the simulated robot brushes a wall now and then. Ours did too, before the clean run.</li>
               <li><strong>Sensors:</strong> two HC-SR04s, modelled from the ElecFreaks datasheet: a 15° cone, 2–400 cm range, and noise of 3 mm plus 1&nbsp;% of the range. Cardboard hit at a steep angle sends the echo away. No echo within 30&nbsp;ms makes <code>get_distance()</code> return −1, and the loop turns that into 100 cm. About 2&nbsp;% of pings also miss at random.</li>
-              <li><strong>Quirks you may see:</strong> during the U-turn around the divider, both sensors can briefly read open space, so the <code>END</code> rule fires mid-maze. The robot waits 8 s and carries on, exactly as the real code would. Roughly one run in twenty also over-corrects coming back up the second lane and drives out through the open start.</li>
+              <li><strong>A quirk you may see:</strong> about one run in 40 over-corrects coming back up the second lane and drives out through the open start.</li>
             </ul>
 
             <h3>Would a filter have helped?</h3>
@@ -346,7 +346,7 @@
                 </tbody>
               </table>
             </div>
-            <p>The result is a little surprising. The HC-SR04 is precise, and the robot moves several centimetres between readings. So the filter trusts each new reading about 80&nbsp;% and barely smooths anything. What it would actually fix is outliers: a single timeout read as 100 cm can trigger a <code>TOWARD_WALL</code> pulse, or even the 8-second <code>END</code> stop if both sensors miss at the same time. The gate drops those, and it still follows a real corner after three readings.</p>
+            <p>The HC-SR04 is precise, and at ten readings a second the robot moves only about 2 cm between them. So the filter trusts each new reading about 55–60&nbsp;% and smooths only a little. Its bigger job is outliers: a single timeout read as 100 cm makes the robot swing toward the wall for a moment. The gate drops those, and it still follows a real corner after three readings.</p>
           </section>
 
           <section id="reflection">
@@ -378,6 +378,6 @@
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/maze-sim.js?v=maze2"></script>
+  <script src="../assets/js/maze-sim.js?v=maze3"></script>
 </body>
 </html>
