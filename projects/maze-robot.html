@@ -64,18 +64,79 @@
         <nav class="toc" aria-label="On this page">
           <p>On this page</p>
           <ol>
+            <li><a href="#simulation">Simulation</a></li>
             <li><a href="#brief">The brief</a></li>
             <li><a href="#hardware">Hardware</a></li>
             <li><a href="#calibration">Calibration</a></li>
             <li><a href="#maze-build">Building a maze</a></li>
             <li><a href="#sensor-maze">The sensor maze</a></li>
             <li><a href="#controller">Final controller</a></li>
-            <li><a href="#simulation">Simulation</a></li>
+            <li><a href="#sim-details">How the sim works</a></li>
             <li><a href="#reflection">Reflection</a></li>
           </ol>
         </nav>
 
         <article class="prose">
+          <section id="simulation">
+            <h2>Watch it run: my controller in the final-run maze</h2>
+            <p>This simulation uses the rules from my final Task 4 file: the same priority order, thresholds, duty-cycle pairs and pivot turns. One thing is different. My real robot drove a short pulse and then stopped for 0.5 s before every reading, which made it move in jerks. Here it steers continuously, reading the sensors every 0.1 s. The maze is the one from my final run. I traced it from the Task 4 video, so its size (about 105 × 150 cm with 32–38 cm paths) is an estimate. The motors and sensors are models, so the path changes a little from run to run, just as it did in the lab.</p>
+
+            <div class="widget maze" id="maze-sim" aria-label="Maze robot simulation">
+              <div class="widget-head">
+                <p>Simulation · <span id="z-status">Ready · press Run the maze</span></p>
+                <div class="seg" role="group" aria-label="Simulation speed">
+                  <button type="button" data-speed="1" aria-pressed="true">1× real time</button>
+                  <button type="button" data-speed="3" aria-pressed="false">3×</button>
+                </div>
+              </div>
+              <div class="maze-grid">
+                <canvas class="maze-canvas" role="img" aria-label="Top-down view of the final-run maze with the robot, its path, and the cones of its front and side ultrasonic sensors"></canvas>
+                <div class="maze-side">
+                  <div class="maze-states" aria-label="Controller state">
+                    <span data-s="AVOIDING">AVOIDING</span><span data-s="AWAY_FROM_WALL">AWAY</span><span data-s="TOWARD_WALL">TOWARD</span><span data-s="WALL_FOLLOWING">FOLLOW</span><span data-s="END">END</span>
+                  </div>
+                  <div class="maze-readout">
+                    <div class="fact"><span>Front sensor</span><strong id="z-front">–</strong></div>
+                    <div class="fact"><span>Side sensor</span><strong id="z-side">–</strong></div>
+                    <div class="fact duty"><span>Left motor duty</span><strong id="z-left">–</strong></div>
+                    <div class="fact duty"><span>Right motor duty</span><strong id="z-right">–</strong></div>
+                    <div class="fact"><span>Robot time</span><strong id="z-time">–</strong></div>
+                    <div class="fact"><span>Wall touches</span><strong id="z-touch">–</strong></div>
+                  </div>
+                  <div class="maze-btns">
+                    <button type="button" class="btn btn-primary" id="z-run">▶ Run the maze</button>
+                    <button type="button" class="btn" id="z-reset">↺ Reset</button>
+                  </div>
+                  <div class="serial maze-serial" id="z-serial" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <div class="maze-kf">
+                <div class="maze-kf-head">
+                  <h3>Inside the sensors: raw readings vs a Kalman filter</h3>
+                  <div class="seg" role="group" aria-label="Sensor to plot">
+                    <button type="button" data-sensor="side" aria-pressed="true">Side</button>
+                    <button type="button" data-sensor="front" aria-pressed="false">Front</button>
+                  </div>
+                </div>
+                <div class="maze-legend" aria-hidden="true">
+                  <span><i class="truth"></i>True distance</span>
+                  <span><i class="raw"></i>HC-SR04 reading</span>
+                  <span><i class="est"></i>Kalman estimate</span>
+                  <span><i class="rej">×</i>Rejected spike</span>
+                </div>
+                <svg class="maze-chart" viewBox="0 0 640 210" role="img" aria-label="The last 100 readings from the selected sensor: true distance, raw reading, Kalman filter estimate, and readings the filter rejected"></svg>
+                <div class="maze-kf-stats">
+                  <span>Latest reading <b id="k-last">–</b></span>
+                  <span>Estimate <b id="k-est">–</b></span>
+                  <span>Trust in reading (K) <b id="k-trust">–</b></span>
+                </div>
+                <div class="maze-kf-stats muted"><span id="k-counts"></span><span id="k-rms"></span></div>
+              </div>
+            </div>
+            <p class="muted" style="font-size:0.9rem">What's modelled, what's estimated, and whether a filter would have helped: <a href="#sim-details">how the simulation works</a>.</p>
+          </section>
+
           <section id="brief">
             <h2>The brief</h2>
             <p>Four tasks, each harder than the last:</p>
@@ -266,65 +327,8 @@
             <p class="muted" style="font-size:0.9rem">Simplified for readability. In the real file each branch writes its motor commands and timings out in full.</p>
           </section>
 
-          <section id="simulation">
-            <h2>Watch it run: my controller in the final-run maze</h2>
-            <p>This simulation uses the rules from my final Task 4 file: the same priority order, thresholds, duty-cycle pairs and pivot turns. One thing is different. My real robot drove a short pulse and then stopped for 0.5 s before every reading, which made it move in jerks. Here it steers continuously, reading the sensors every 0.1 s. The maze is the one from my final run. I traced it from the Task 4 video, so its size (about 105 × 150 cm with 32–38 cm paths) is an estimate. The motors and sensors are models, so the path changes a little from run to run, just as it did in the lab.</p>
-
-            <div class="widget maze" id="maze-sim" aria-label="Maze robot simulation">
-              <div class="widget-head">
-                <p>Simulation · <span id="z-status">Ready · press Run the maze</span></p>
-                <div class="seg" role="group" aria-label="Simulation speed">
-                  <button type="button" data-speed="1" aria-pressed="true">1× real time</button>
-                  <button type="button" data-speed="3" aria-pressed="false">3×</button>
-                </div>
-              </div>
-              <div class="maze-grid">
-                <canvas class="maze-canvas" role="img" aria-label="Top-down view of the final-run maze with the robot, its path, and the cones of its front and side ultrasonic sensors"></canvas>
-                <div class="maze-side">
-                  <div class="maze-states" aria-label="Controller state">
-                    <span data-s="AVOIDING">AVOIDING</span><span data-s="AWAY_FROM_WALL">AWAY</span><span data-s="TOWARD_WALL">TOWARD</span><span data-s="WALL_FOLLOWING">FOLLOW</span><span data-s="END">END</span>
-                  </div>
-                  <div class="maze-readout">
-                    <div class="fact"><span>Front sensor</span><strong id="z-front">–</strong></div>
-                    <div class="fact"><span>Side sensor</span><strong id="z-side">–</strong></div>
-                    <div class="fact duty"><span>Left motor duty</span><strong id="z-left">–</strong></div>
-                    <div class="fact duty"><span>Right motor duty</span><strong id="z-right">–</strong></div>
-                    <div class="fact"><span>Robot time</span><strong id="z-time">–</strong></div>
-                    <div class="fact"><span>Wall touches</span><strong id="z-touch">–</strong></div>
-                  </div>
-                  <div class="maze-btns">
-                    <button type="button" class="btn btn-primary" id="z-run">▶ Run the maze</button>
-                    <button type="button" class="btn" id="z-reset">↺ Reset</button>
-                  </div>
-                  <div class="serial maze-serial" id="z-serial" aria-hidden="true"></div>
-                </div>
-              </div>
-
-              <div class="maze-kf">
-                <div class="maze-kf-head">
-                  <h3>Inside the sensors: raw readings vs a Kalman filter</h3>
-                  <div class="seg" role="group" aria-label="Sensor to plot">
-                    <button type="button" data-sensor="side" aria-pressed="true">Side</button>
-                    <button type="button" data-sensor="front" aria-pressed="false">Front</button>
-                  </div>
-                </div>
-                <div class="maze-legend" aria-hidden="true">
-                  <span><i class="truth"></i>True distance</span>
-                  <span><i class="raw"></i>HC-SR04 reading</span>
-                  <span><i class="est"></i>Kalman estimate</span>
-                  <span><i class="rej">×</i>Rejected spike</span>
-                </div>
-                <svg class="maze-chart" viewBox="0 0 640 210" role="img" aria-label="The last 40 readings from the selected sensor: true distance, raw reading, Kalman filter estimate, and readings the filter rejected"></svg>
-                <div class="maze-kf-stats">
-                  <span>Latest reading <b id="k-last">–</b></span>
-                  <span>Estimate <b id="k-est">–</b></span>
-                  <span>Trust in reading (K) <b id="k-trust">–</b></span>
-                </div>
-                <div class="maze-kf-stats muted"><span id="k-counts"></span><span id="k-rms"></span></div>
-              </div>
-            </div>
-
-            <h3>What the simulation models</h3>
+          <section id="sim-details">
+            <h2>How the simulation works</h2>
             <ul>
               <li><strong>Controller:</strong> the rules of <code>autonomous_navigation()</code> in the same order, with the same 15 / 7 / 10 / 20 / 50 cm thresholds, duty pairs and timed 0.175 s and 0.18 s pivots. I removed the stop-and-wait after each move, so the motors keep running between readings. Reading ten times as often meant one more change: <code>END</code> now waits for five open readings in a row instead of one. Otherwise a single stray timeout would stop the robot for 8 s.</li>
               <li><strong>Motors:</strong> speed is linear above a deadband. It's fitted so both of my calibrated pairs (24 000 / 27 000 and 35 000 / 41 500) drive straight, with a small random mismatch each run. The absolute speeds and turn rates are estimates, so the simulated robot brushes a wall now and then. Ours did too, before the clean run.</li>
