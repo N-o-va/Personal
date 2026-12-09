@@ -70,7 +70,7 @@
 
   /* ---------- State ---------- */
   var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3, shade: false,
-            orbit: false, phase: 0, scan: null, visible: true };
+            orbit: false, paused: false, phase: 0, scan: null, visible: true };
   var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, trail: [], hist: [],
             I: 0, P: 0 };
   var curve = null, curveKey = "";
@@ -117,7 +117,9 @@
   /* ---------- Orbit mode ---------- */
   var ORBIT_S = 36, SUNLIT = 0.63;
   function orbitTick(dt) {
-    S.phase = (S.phase + dt / ORBIT_S) % 1;
+    var next = S.phase + dt / ORBIT_S;
+    if (next >= 1) { T.hist = []; T.eGot = 0; T.eAv = 0; }   // new orbit: clear the harvested-power chart
+    S.phase = next % 1;
     var lit = S.phase < SUNLIT;
     S.G = lit ? Math.max(0.15, Math.cos((S.phase / SUNLIT - 0.5) * Math.PI * 0.9)) : 0;
     var tEq = lit ? 15 + 65 * S.G : -65;
@@ -238,7 +240,7 @@
     $("r-energy").textContent = T.eAv > 0 ? (100 * T.eGot / T.eAv).toFixed(1) + "%" : "–";
     var status;
     if (S.scan) status = "Scanning the whole curve…";
-    else if (S.orbit) status = "Orbit " + Math.round(S.phase * 100) + "% · " + (S.phase < SUNLIT ? "sunlit" : "eclipse");
+    else if (S.orbit) status = "Orbit " + Math.round(S.phase * 100) + "% · " + (S.phase < SUNLIT ? "sunlit" : "eclipse") + (S.paused ? " · paused" : "");
     else status = "Steady conditions";
     $("m-status").textContent = status;
   }
@@ -255,12 +257,16 @@
     cTemp.value = Math.round(S.temp);
     $("o-temp").textContent = Math.round(S.temp) + " °C";
   }
-  function stopOrbit() {
-    if (!S.orbit) return;
-    S.orbit = false;
-    bOrbit.textContent = "▶ Play an orbit";
-    bOrbit.setAttribute("aria-pressed", "false");
+  function orbitButton() {
+    bOrbit.textContent = !S.orbit ? "▶ Play an orbit" : S.paused ? "▶ Resume orbit" : "❚❚ Pause orbit";
+    bOrbit.setAttribute("aria-pressed", S.orbit && !S.paused ? "true" : "false");
   }
+  function stopOrbit() {                            // leave orbit mode for manual control
+    if (!S.orbit) return;
+    S.orbit = false; S.paused = false;
+    orbitButton();
+  }
+  function unpause() { if (S.paused) { S.paused = false; orbitButton(); } }
   cSun.addEventListener("input", function () {
     stopOrbit(); S.G = Math.cos(cSun.value * Math.PI / 180); syncSliders(); resetEnergy();
   });
@@ -281,19 +287,18 @@
     });
   });
   bOrbit.addEventListener("click", function () {
-    if (S.orbit) {
-      stopOrbit();
-      if (S.G === 0) { S.G = Math.cos(cSun.value * Math.PI / 180); syncSliders(); }
+    if (!S.orbit) {                                 // start a fresh orbit, leaving eclipse cold
+      S.orbit = true; S.paused = false; S.phase = 0; S.temp = -55;
+      T.hist = []; resetEnergy(); drawStrip();
     } else {
-      S.orbit = true; S.phase = 0; S.temp = -55;
-      bOrbit.textContent = "❚❚ Stop orbit";
-      bOrbit.setAttribute("aria-pressed", "true");
-      resetEnergy();
+      S.paused = !S.paused;                         // pause freezes the tracker, charts and readouts
     }
+    orbitButton();
+    readouts(currentCurve());
   });
-  $("b-scan").addEventListener("click", function () { S.scan = { best: -1, v: 0 }; T.v = 0; });
+  $("b-scan").addEventListener("click", function () { unpause(); S.scan = { best: -1, v: 0 }; T.v = 0; });
   $("b-reset").addEventListener("click", function () {
-    S.scan = null; T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
+    unpause(); S.scan = null; T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
   });
   syncSliders();
 
@@ -308,6 +313,7 @@
     if (!S.visible) { last = null; return; }
     var dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (S.paused) { drawChart(currentCurve()); return; }
     if (S.orbit) orbitTick(dt);
     var c = currentCurve();
     acc += dt;
