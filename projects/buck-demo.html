@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buck converter playground · Justin Worachek</title>
+  <meta name="description" content="An interactive buck converter simulator: change the duty cycle, inductor, capacitor, load and switching frequency, and watch the switch node, inductor current and output ripple respond cycle by cycle.">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css?v=buck1">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="../index.html"><span class="brand-mark brand-logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#16181d"/>
+  <g transform="translate(-1 2.5)">
+    <g fill="none" stroke="#c98545" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 15 V38 L18 44 H13"/>
+      <path d="M33 15 V39 L38 44 L43 39 V29"/>
+      <path d="M43 39 L48 44 L53 39 V15"/>
+    </g>
+    <g fill="#16181d" stroke="#c98545" stroke-width="2.4">
+      <circle cx="24" cy="15" r="3.2"/><circle cx="13" cy="44" r="3.2"/>
+      <circle cx="33" cy="15" r="3.2"/><circle cx="53" cy="15" r="3.2"/><circle cx="43" cy="29" r="3.2"/>
+    </g>
+  </g>
+</svg></span>Justin Worachek</a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="Main">
+        <a href="../index.html#work" aria-current="page">Work</a>
+        <a href="../index.html#skills">Skills</a>
+        <a href="../index.html#about">About</a>
+        <a class="btn" href="../index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="cs-hero">
+        <a class="back" href="../index.html#work">← All projects</a>
+        <p class="eyebrow">Interactive demo · December 2026 · Power electronics</p>
+        <h1>Buck converter playground</h1>
+        <p class="lede">A buck converter turns a higher DC voltage into a lower one by switching it on and off hundreds of thousands of times a second and smoothing the result. Nearly every board has a few of them, from phone chargers to the power system of a satellite. This is a working model of one, slowed down so you can watch every switching cycle.</p>
+        <dl class="cs-meta">
+          <div><dt>Topic</dt><dd>Switch-mode power supplies</dd></div>
+          <div><dt>Circuit</dt><dd><span class="long">Asynchronous buck: one switch, a Schottky diode and an LC filter, open loop</span><span class="short">Asynchronous buck, open loop</span></dd></div>
+          <div><dt>Starting point</dt><dd>12 V in, about 5 V and 1 A out, 200 kHz</dd></div>
+          <div><dt>Built with</dt><dd>Plain JavaScript and SVG</dd></div>
+        </dl>
+      </section>
+
+      <section class="widget buck" id="demo" aria-label="Interactive buck converter simulator">
+        <div class="widget-head">
+          <p>Live simulation · <span id="bk-status">Ready · press Play to start</span></p>
+          <div class="seg" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="cycle" aria-pressed="false"><span class="sp-l">Cycle by cycle</span><span class="sp-s">1 cycle</span></button>
+            <button type="button" data-speed="slow" aria-pressed="true"><span class="sp-l">Slow motion</span><span class="sp-s">Slow</span></button>
+            <button type="button" data-speed="fast" aria-pressed="false"><span class="sp-l">Fast forward</span><span class="sp-s">Fast</span></button>
+          </div>
+        </div>
+        <div class="buck-grid">
+          <div class="buck-plots">
+            <svg id="bk-schem" class="buck-schem" viewBox="0 0 640 190" role="img" aria-label="Buck converter schematic: input, switch, diode, inductor, capacitor and load, with the path the current is taking highlighted"></svg>
+            <p class="buck-path" id="bk-path" aria-live="off">&nbsp;</p>
+            <p class="buck-label">Oscilloscope · the last two switching cycles <span><i class="on"></i>switch closed</span></p>
+            <svg id="bk-scope" class="buck-scope" viewBox="0 0 640 340" role="img" aria-label="Switch node voltage, inductor current and output voltage ripple over two switching cycles"></svg>
+            <p class="buck-label">Output voltage · last 4 ms <span><i class="vo"></i>output</span><span><i class="ideal"></i>D × Vin</span></p>
+            <svg id="bk-settle" class="buck-settle" viewBox="0 0 640 170" role="img" aria-label="Output voltage over the last four milliseconds compared with the ideal duty cycle times input voltage"></svg>
+          </div>
+          <div class="buck-side">
+            <div class="buck-btns">
+              <button type="button" class="btn btn-primary" id="bk-play" aria-pressed="false">▶ Play</button>
+              <button type="button" class="btn" id="bk-restart">↺ Restart from 0 V</button>
+              <button type="button" class="btn" id="bk-step" aria-pressed="false">⚡ Load step ×3</button>
+            </div>
+            <div class="buck-readout">
+              <div class="fact wide"><span>Output voltage</span><strong id="bk-vout">–</strong><span>Ideal D × Vin: <b id="bk-ideal">–</b></span></div>
+              <div class="fact wide"><span>Efficiency</span><strong id="bk-eff">–</strong><span>Losses: <b id="bk-loss">–</b></span>
+                <div class="buck-lossbar" aria-hidden="true"><i class="cond" id="bk-l-cond"></i><i class="sw" id="bk-l-sw"></i><i class="diode" id="bk-l-diode"></i><i class="ind" id="bk-l-ind"></i></div>
+                <ul class="buck-losskey">
+                  <li><i class="cond"></i>Switch, on <b id="bk-v-cond">–</b></li>
+                  <li><i class="sw"></i>Switching <b id="bk-v-sw">–</b></li>
+                  <li><i class="diode"></i>Diode <b id="bk-v-diode">–</b></li>
+                  <li><i class="ind"></i>Inductor <b id="bk-v-ind">–</b></li>
+                </ul>
+              </div>
+              <div class="fact wide"><span>Mode</span><strong id="bk-mode" class="mode ccm">–</strong><span id="bk-bound">&nbsp;</span></div>
+              <div class="fact"><span>Load current</span><strong id="bk-iout">–</strong></div>
+              <div class="fact"><span>Inductor ripple</span><strong id="bk-dil">–</strong></div>
+              <div class="fact wide"><span>Output ripple, peak to peak</span><strong id="bk-dv">–</strong></div>
+            </div>
+            <div class="buck-ctls">
+              <label class="mppt-ctl"><span>Duty cycle <output id="o-d"></output></span>
+                <input type="range" id="c-d" min="5" max="95" step="1" value="44"></label>
+              <label class="mppt-ctl"><span>Input voltage <output id="o-vin"></output></span>
+                <input type="range" id="c-vin" min="5" max="24" step="0.5" value="12"></label>
+              <label class="mppt-ctl"><span>Switching frequency <output id="o-fs"></output></span>
+                <input type="range" id="c-fs" min="0" max="9" step="1" value="4"></label>
+              <label class="mppt-ctl"><span>Inductor <output id="o-l"></output></span>
+                <input type="range" id="c-l" min="0" max="12" step="1" value="6"></label>
+              <label class="mppt-ctl"><span>Output capacitor <output id="o-c"></output></span>
+                <input type="range" id="c-c" min="0" max="14" step="1" value="8"></label>
+              <label class="mppt-ctl"><span>Load resistance <output id="o-r"></output></span>
+                <input type="range" id="c-r" min="0" max="24" step="1" value="8"></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="cs-layout">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#how">How a buck works</a></li>
+            <li><a href="#try">Things to try</a></li>
+            <li><a href="#modes">Continuous vs discontinuous</a></li>
+            <li><a href="#losses">Where the power goes</a></li>
+            <li><a href="#model">The model behind it</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <section id="how">
+            <h2>How a buck works</h2>
+            <p>A resistor divider can drop 12 V to 5 V, but it burns the difference as heat. A buck converter wastes very little because its switch is always either fully on (almost no voltage across it) or fully off (no current through it). It chops the input into a square wave at the <strong>switch node</strong>, then an inductor and capacitor filter that square wave down to its average.</p>
+            <p>The average of a square wave that is at Vin for a fraction D of each cycle is D × Vin, so to first order:</p>
+            <pre><code>V<sub>out</sub> = D · V<sub>in</sub></code></pre>
+            <p>While the switch is closed, the inductor sees Vin − Vout across it and its current ramps up. When the switch opens, the inductor won't let its current stop, so the current carries on through the diode while the inductor sees −Vout and ramps back down. That up-and-down ramp is the triangle on the oscilloscope. The capacitor soaks up the triangle's ups and downs, so the load sees an almost steady voltage, with only a few millivolts of ripple left over.</p>
+            <p>In the <a href="mppt-demo.html">MPPT simulator</a>, the tracker decides what the converter should do. This page shows what goes on inside the converter while it does it.</p>
+          </section>
+
+          <section id="try">
+            <h2>Things to try</h2>
+            <ul>
+              <li><strong>Restart from 0 V.</strong> There's no feedback loop, so the LC filter rings: the output overshoots, then settles over a couple of milliseconds. A real supply adds a control loop and a soft start to stop this.</li>
+              <li><strong>Halve the inductor.</strong> The current triangle gets twice as tall. The average stays put, because that's set by the load.</li>
+              <li><strong>Raise the switching frequency.</strong> Ripple drops, so a smaller inductor and capacitor will do, but switching loss climbs: each edge costs energy, and there are more edges per second.</li>
+              <li><strong>Turn the load resistance up.</strong> Once the load current falls below half the ripple, the current hits zero before the cycle ends and the converter goes discontinuous. Watch the switch node jump to Vout while everything idles, and the output creep above D × Vin.</li>
+              <li><strong>Try a small capacitor at a low frequency.</strong> The output ripple becomes visible on the output voltage plot, and the ringing speeds up.</li>
+              <li><strong>Push the duty cycle down at high input voltage.</strong> The diode now carries the current for most of each cycle, and its 0.38 V drop takes over the loss chart. Fixing that is what a synchronous buck, with a second switch in place of the diode, is for.</li>
+            </ul>
+          </section>
+
+          <section id="modes">
+            <h2>Continuous vs discontinuous</h2>
+            <p>The inductor current's average equals the load current, and the triangle swings by ΔI<sub>L</sub> around it. As long as the load current is more than half the ripple, the triangle never touches zero: that's <strong>continuous conduction mode</strong> (CCM), where V<sub>out</sub> = D · V<sub>in</sub> holds whatever the load.</p>
+            <pre><code>ΔI<sub>L</sub> = (V<sub>in</sub> − V<sub>out</sub>) · D / (L · f<sub>s</sub>)
+I<sub>boundary</sub> = ΔI<sub>L</sub> / 2</code></pre>
+            <p>Below that boundary the diode stops the current reversing, so it sits at zero for part of each cycle: <strong>discontinuous conduction mode</strong> (DCM). The converter is then delivering less energy per cycle than the duty cycle suggests, the output rises with lighter loads, and it depends on L, f<sub>s</sub> and the load as well as D. Controllers handle this fine, but it's one reason an open-loop buck isn't a regulator.</p>
+          </section>
+
+          <section id="losses">
+            <h2>Where the power goes</h2>
+            <p>The parts are generic, picked to be typical of a small 12 V-to-5 V converter rather than modelled on any particular board:</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Part</th><th>Value</th><th>Loss it causes</th></tr></thead>
+                <tbody>
+                  <tr><td>Switch on-resistance</td><td>25 mΩ</td><td>I² R while closed</td></tr>
+                  <tr><td>Switch rise and fall time</td><td>12 ns each</td><td>½ · V<sub>in</sub> · I · t per edge</td></tr>
+                  <tr><td>Gate charge (5 V drive)</td><td>8 nC</td><td>Q<sub>g</sub> · V<sub>drive</sub> per cycle</td></tr>
+                  <tr><td>Schottky diode</td><td>0.38 V + 20 mΩ</td><td>V<sub>f</sub> · I + I² R while freewheeling</td></tr>
+                  <tr><td>Inductor winding resistance</td><td>30 mΩ at 22 µH, rising with L</td><td>I² R all the time</td></tr>
+                  <tr><td>Capacitor ESR</td><td>10 mΩ</td><td>Adds ripple (loss too small to show)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>At the starting point the diode is the biggest single loss: the switch is open 56% of the time, and during that time the whole load current flows through the diode's 0.38 V drop.</p>
+          </section>
+
+          <section id="model">
+            <h2>The model behind it</h2>
+            <p>It's a time-domain simulation of the two things that store energy, the inductor current and the capacitor voltage. Each switching cycle is split into 200 steps. In each step the switch node voltage is set by what's conducting (the switch, the diode, or neither in DCM), and then:</p>
+            <pre><code>L · di<sub>L</sub>/dt = v<sub>sw</sub> − v<sub>out</sub> − i<sub>L</sub> · R<sub>DCR</sub>
+C · dv<sub>C</sub>/dt = i<sub>L</sub> − v<sub>out</sub> / R<sub>load</sub>
+v<sub>out</sub> = v<sub>C</sub> + R<sub>ESR</sub> · (i<sub>L</sub> − v<sub>out</sub> / R<sub>load</sub>)</code></pre>
+            <p>The current is updated first and the capacitor second, using the new current. This keeps the LC ringing from slowly gaining energy, a common bug in simple simulations. Conduction losses are integrated step by step. Switching losses are added once per edge, so they show up in the efficiency figure but don't change the waveforms. Slider changes take effect at the start of the next cycle.</p>
+            <p>At the starting point the output is 5.01 V, not the ideal 5.28 V: the diode's drop for 56% of each cycle costs about 0.21 V and the resistances another 0.05 V. Using that real output, the ripple formula above gives ΔI<sub>L</sub> = 0.70 A, which is what the simulation shows. In DCM the simulated output lands within 1% of the standard result, 2 / (1 + √(1 + 8 L f<sub>s</sub> / (R D²))) of V<sub>in</sub>, with the losses making up the difference.</p>
+            <p>The model leaves out the switch node's ringing (the parasitic capacitances that make real DCM waveforms wobble), the diode's capacitance, the inductor's saturation and core loss, temperature, and any feedback control: the duty cycle is whatever the slider says.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <div class="container next">
+      <a href="semi-tracker.html">
+        <div><p class="eyebrow">Next project</p><h3>Semi Tracker</h3></div>
+        <span aria-hidden="true" style="font-size:1.6rem">→</span>
+      </a>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <span>© <span data-year>2026</span> Justin Worachek</span>
+      <span>Plain HTML, CSS and JavaScript.</span>
+    </div>
+  </footer>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/buck.js?v=buck1"></script>
+</body>
+</html>
