@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=mppt3">
+  <link rel="stylesheet" href="../assets/css/style.css?v=mppt4">
 </head>
 <body>
   <header class="site-header">
@@ -51,7 +51,7 @@
         <dl class="cs-meta">
           <div><dt>Topic</dt><dd>Spacecraft electrical power systems</dd></div>
           <div><dt>Trackers</dt><dd>Perturb &amp; observe · Incremental conductance · Fixed voltage</dd></div>
-          <div><dt>Model</dt><dd>6-cell triple-junction string, single-diode cells, bypass diodes</dd></div>
+          <div><dt>Model</dt><dd>6-cell triple-junction string, single-diode cells</dd></div>
           <div><dt>Built with</dt><dd>Plain JavaScript and SVG</dd></div>
         </dl>
       </section>
@@ -94,15 +94,13 @@
               <input type="range" id="c-temp" min="-70" max="90" step="1" value="28"></label>
             <label class="mppt-ctl"><span>Tracker step size <output id="o-step">0.30 V</output></span>
               <input type="range" id="c-step" min="0.05" max="1.5" step="0.05" value="0.3"></label>
-            <label class="mppt-check"><input type="checkbox" id="c-shade"> <span>Partial shading: half the string gets only 60% of the light</span></label>
             <div class="mppt-btns">
               <button type="button" class="btn btn-primary" id="b-orbit" aria-pressed="false">▶ Play an orbit</button>
-              <button type="button" class="btn" id="b-scan">Scan for global peak</button>
               <button type="button" class="btn" id="b-reset">Restart tracker</button>
             </div>
           </div>
         </div>
-        <p class="mppt-hint">Things to try: hit <b>Play an orbit</b> and compare <b>Fixed voltage</b> with the trackers (pause any time; move the sun or temperature slider to leave the orbit). Drag the step size to the right and watch perturb &amp; observe wobble. Turn on <b>Partial shading</b>, press <b>Restart tracker</b>, and see where it gets stuck.</p>
+        <p class="mppt-hint">Things to try: hit <b>Play an orbit</b> and compare <b>Fixed voltage</b> with the trackers (pause any time; move the sun or temperature slider to leave the orbit). Drag the step size to the right and watch perturb &amp; observe wobble.</p>
       </section>
 
       <div class="cs-layout">
@@ -112,7 +110,6 @@
             <li><a href="#how">How MPPT works</a></li>
             <li><a href="#orbit">Why it matters in orbit</a></li>
             <li><a href="#trackers">The three trackers</a></li>
-            <li><a href="#shading">The partial-shading trap</a></li>
             <li><a href="#model">The model behind it</a></li>
           </ol>
         </nav>
@@ -155,15 +152,9 @@ p_prev = <span class="n">0</span>
             <p>No tracking at all: hold the panel at the voltage that's best at 28 °C in full sun. It's here as the baseline, to show what the trackers are worth.</p>
           </section>
 
-          <section id="shading">
-            <h2>The partial-shading trap</h2>
-            <p>When part of an array is shaded, by an antenna, a deployable or the satellite's own structure, bypass diodes let the shaded cells drop out instead of dragging the whole string down. The side effect is a power curve with <strong>two peaks</strong>.</p>
-            <p>Perturb and observe climbs from low voltage, reaches the first peak and stops there, because every step away from it looks worse, even when the other peak is higher. The usual fix is to sweep the whole curve every so often and restart the tracker at the best point found. That's what <b>Scan for global peak</b> does in the demo above.</p>
-          </section>
-
           <section id="model">
             <h2>The model behind it</h2>
-            <p>The string is six triple-junction cells in series, split into two three-cell halves, each with its own bypass diode. Each half follows the ideal single-diode equation:</p>
+            <p>The string is six triple-junction cells in series, following the ideal single-diode equation:</p>
             <pre><code>I = I<sub>sc</sub> − I<sub>0</sub> · (e<sup>V / (n · N<sub>s</sub> · kT/q)</sup> − 1)</code></pre>
             <div class="table-wrap">
               <table>
@@ -174,7 +165,6 @@ p_prev = <span class="n">0</span>
                   <tr><td>Voltage temperature coefficient</td><td>−6.2 mV/°C</td></tr>
                   <tr><td>Current temperature coefficient</td><td>+0.35 mA/°C</td></tr>
                   <tr><td>Ideality factor (three junctions stacked)</td><td>3.6</td></tr>
-                  <tr><td>Bypass diode drop</td><td>0.4 V</td></tr>
                 </tbody>
               </table>
             </div>
@@ -198,6 +188,6 @@ p_prev = <span class="n">0</span>
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/mppt.js?v=mppt3"></script>
+  <script src="../assets/js/mppt.js?v=mppt4"></script>
 </body>
 </html>

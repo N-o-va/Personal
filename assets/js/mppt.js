@@ -14,42 +14,28 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Panel model ----------
-     Six triple-junction cells in series, as two 3-cell substrings, each with a
-     bypass diode. Each substring is an ideal single-diode model. */
+     Six triple-junction cells in series, as one ideal single-diode string. */
   var KQ = 8.617e-5;                 // Boltzmann / electron charge, V/K
   var CELL = { voc: 2.70, isc: 0.52, tRef: 28, dVoc: -0.0062, dIsc: 0.00035, n: 3.6 };
-  var SUB_CELLS = 3, VBYP = -0.4, SHADE = 0.6;
+  var NCELLS = 6;
   var VMAX = 21, PMAX = 9, IMAX = 0.6;
 
-  function substring(G, T) {
-    var vt = SUB_CELLS * CELL.n * KQ * (T + 273.15);
-    var voc = SUB_CELLS * (CELL.voc + CELL.dVoc * (T - CELL.tRef));
+  function stringParams(G, T) {
+    var vt = NCELLS * CELL.n * KQ * (T + 273.15);
+    var voc = NCELLS * (CELL.voc + CELL.dVoc * (T - CELL.tRef));
     var isc = CELL.isc + CELL.dIsc * (T - CELL.tRef);
     return { vt: vt, i0: isc / (Math.exp(voc / vt) - 1), isc: isc * G };
   }
-  function subV(s, I) {
-    if (I > s.isc) return VBYP;    // bypass diode conducts
-    return Math.max(VBYP, s.vt * Math.log((s.isc - I) / s.i0 + 1));
-  }
-
-  function buildCurve(G, T, shade) {
+  function buildCurve(G, T) {
     if (G < 0.005) return null;
-    var subs = [substring(G, T), substring(G * (shade ? SHADE : 1), T)];
-    var iTop = Math.max(subs[0].isc, subs[1].isc);
-    var Is = [0];
-    subs.forEach(function (s) {
-      var voc = s.vt * Math.log(s.isc / s.i0 + 1);
-      for (var j = 0; j <= 160; j++) {
-        Is.push(Math.max(0, s.isc - s.i0 * (Math.exp(voc * j / 160 / s.vt) - 1)));
-      }
-      Is.push(s.isc * (1 + 1e-9));
-    });
-    var pts = Is.filter(function (I) { return I <= iTop; })
-      .map(function (I) { return [subV(subs[0], I) + subV(subs[1], I), I]; })
-      .sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
-    var V = pts.map(function (p) { return p[0]; });
-    var I = pts.map(function (p) { return p[1]; });
-    var voc = V[V.length - 1];
+    var s = stringParams(G, T);
+    var voc = s.vt * Math.log(s.isc / s.i0 + 1);
+    var V = [], I = [];
+    for (var j = 0; j <= 240; j++) {               // sample evenly in voltage
+      var vj = voc * j / 240;
+      V.push(vj);
+      I.push(Math.max(0, s.isc - s.i0 * (Math.exp(vj / s.vt) - 1)));
+    }
     function iAt(v) {
       if (v <= V[0]) return I[0];
       if (v >= voc) return 0;
@@ -66,18 +52,18 @@
     return { V: V, I: I, voc: voc, iAt: iAt, pmpp: pm, vmpp: vm };
   }
 
-  var VFIX = buildCurve(1, 28, false).vmpp;   // fixed-voltage baseline: tuned for 28 °C, full sun
+  var VFIX = buildCurve(1, 28).vmpp;   // fixed-voltage baseline: tuned for 28 °C, full sun
 
   /* ---------- State ---------- */
-  var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3, shade: false,
-            orbit: false, paused: false, started: false, phase: 0, scan: null, visible: true };
+  var S = { algo: "po", G: Math.cos(20 * Math.PI / 180), temp: 28, step: 0.3,
+            orbit: false, paused: false, started: false, phase: 0, visible: true };
   var T = { v: 1, dir: 1, pPrev: 0, vPrev: 0.7, iPrev: 0, eGot: 0, eAv: 0, trail: [], hist: [],
             I: 0, P: 0 };
   var curve = null, curveKey = "";
 
   function currentCurve() {
-    var key = S.G.toFixed(4) + "|" + S.temp.toFixed(2) + "|" + S.shade;
-    if (key !== curveKey) { curve = buildCurve(S.G, S.temp, S.shade); curveKey = key; }
+    var key = S.G.toFixed(4) + "|" + S.temp.toFixed(2);
+    if (key !== curveKey) { curve = buildCurve(S.G, S.temp); curveKey = key; }
     return curve;
   }
 
@@ -87,11 +73,7 @@
     var v = Math.min(T.v, vHi);
     var I = c ? c.iAt(v) : 0, P = v * I, st = S.step, next = v;
 
-    if (S.scan) {                                   // global sweep, then hand back to the tracker
-      if (P > S.scan.best) { S.scan.best = P; S.scan.v = v; }
-      next = v + 0.5;
-      if (next >= vHi || !c) { next = S.scan.v; S.scan = null; T.dir = 1; }
-    } else if (S.algo === "fixed") {
+    if (S.algo === "fixed") {
       next = Math.min(VFIX, vHi);
     } else if (S.algo === "po") {                   // perturb and observe
       if (P < T.pPrev) T.dir = -T.dir;
@@ -240,14 +222,13 @@
     $("r-energy").textContent = T.eAv > 0 ? (100 * T.eGot / T.eAv).toFixed(1) + "%" : "–";
     var status;
     if (!S.started) status = "Ready · press Play an orbit to start";
-    else if (S.scan) status = "Scanning the whole curve…";
     else if (S.orbit) status = "Orbit " + Math.round(S.phase * 100) + "% · " + (S.phase < SUNLIT ? "sunlit" : "eclipse") + (S.paused ? " · paused" : "");
     else status = "Steady conditions";
     $("m-status").textContent = status;
   }
 
   /* ---------- Controls ---------- */
-  var cSun = $("c-sun"), cTemp = $("c-temp"), cStep = $("c-step"), cShade = $("c-shade");
+  var cSun = $("c-sun"), cTemp = $("c-temp"), cStep = $("c-step");
   var bOrbit = $("b-orbit");
   function resetEnergy() { T.eGot = 0; T.eAv = 0; }
   function syncSliders() {
@@ -277,7 +258,6 @@
   cStep.addEventListener("input", function () {
     S.step = +cStep.value; $("o-step").textContent = S.step.toFixed(2) + " V"; resetEnergy();
   });
-  cShade.addEventListener("change", function () { S.shade = cShade.checked; resetEnergy(); });
   document.querySelectorAll("[data-algo]").forEach(function (b) {
     b.addEventListener("click", function () {
       S.algo = b.getAttribute("data-algo");
@@ -297,9 +277,8 @@
     orbitButton();
     readouts(currentCurve());
   });
-  $("b-scan").addEventListener("click", function () { unpause(); S.scan = { best: -1, v: 0 }; T.v = 0; });
   $("b-reset").addEventListener("click", function () {
-    unpause(); S.scan = null; T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
+    unpause(); T.v = 1; T.dir = 1; T.pPrev = 0; T.vPrev = 0.7; T.trail = []; resetEnergy();
   });
   syncSliders();
   readouts(currentCurve());
