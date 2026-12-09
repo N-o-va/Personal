@@ -152,13 +152,13 @@
                  transform: "rotate(90 " + (W - 8) + " " + (TP + B) / 2 + ")" }, g).textContent = "Current (A)";
   })();
 
-  var gArea = el("path", { "class": "p-area" }, chart);
-  var gI = el("path", { "class": "i-line" }, chart);
-  var gP = el("path", { "class": "p-line" }, chart);
+  var gArea = el("path", { "class": "p-area", fill: "none" }, chart);
+  var gI = el("path", { "class": "i-line", fill: "none" }, chart);
+  var gP = el("path", { "class": "p-line", fill: "none", stroke: "currentColor" }, chart);
   var gOpLine = el("line", { "class": "op-line", y1: TP, y2: B }, chart);
   var gTrail = [];
   for (var t = 0; t < 8; t++) gTrail.push(el("circle", { r: 3, "class": "op-trail" }, chart));
-  var gMpp = el("circle", { r: 8, "class": "mpp-dot" }, chart);
+  var gMpp = el("circle", { r: 8, "class": "mpp-dot", fill: "none" }, chart);
   var gMppLbl = el("text", { "class": "mpp-label" }, chart);
   var gOp = el("circle", { r: 6.5, "class": "op-dot" }, chart);
   var gEcl = el("text", { x: (L + R) / 2, y: (TP + B) / 2, "class": "eclipse-label" }, chart);
@@ -210,9 +210,9 @@
   el("text", { x: SL - 8, y: sy(PMAX) + 8, "class": "g-tick", "text-anchor": "end" }, strip).textContent = PMAX + " W";
   el("text", { x: SL, y: 90, "class": "g-tick" }, strip).textContent = "← last ~16 s";
   el("text", { x: SR, y: 90, "class": "g-tick", "text-anchor": "end" }, strip).textContent = "now";
-  var sEcl = el("path", { "class": "s-ecl" }, strip);
-  var sAv = el("polyline", { "class": "s-avail" }, strip);
-  var sGot = el("polyline", { "class": "s-got" }, strip);
+  var sEcl = el("path", { "class": "s-ecl", fill: "none" }, strip);
+  var sAv = el("polyline", { "class": "s-avail", fill: "none" }, strip);
+  var sGot = el("polyline", { "class": "s-got", fill: "none", stroke: "currentColor" }, strip);
 
   function drawStrip() {
     var off = HIST - T.hist.length, a = "", b = "", ecl = "";
