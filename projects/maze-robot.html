@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=maze1">
 </head>
 <body>
   <header class="site-header">
@@ -70,6 +70,7 @@
             <li><a href="#maze-build">Building a maze</a></li>
             <li><a href="#sensor-maze">The sensor maze</a></li>
             <li><a href="#controller">Final controller</a></li>
+            <li><a href="#simulation">Simulation</a></li>
             <li><a href="#reflection">Reflection</a></li>
           </ol>
         </nav>
@@ -217,7 +218,7 @@
 {
   "AVOIDING": {
     "title": "AVOIDING · wall ahead",
-    "body": "<p>The front reads under 15 cm, so the robot stops for 0.5 s. If the right-hand wall is within 20 cm, it pivots left, away from the wall, for 0.175 s. Otherwise it pivots right toward the open side for 0.18 s. Then it creeps forward for 0.2–0.5 s, depending on how much room there was ahead.</p>",
+    "body": "<p>The front reads under 15 cm, so the robot stops for 0.5 s. If the right-hand wall is within 20 cm, it pivots left, away from the wall, for 0.175 s. Otherwise it pivots right toward the open side for 0.18 s. Then it creeps forward for 0.2 s after a left turn or 0.3 s after a right turn.</p>",
     "chips": ["front < 15 cm", "pivot ≈ 0.18 s", "highest priority"]
   },
   "AWAY_FROM_WALL": {
@@ -265,6 +266,89 @@
             <p class="muted" style="font-size:0.9rem">Simplified for readability. In the real file each branch writes its motor commands and timings out in full.</p>
           </section>
 
+          <section id="simulation">
+            <h2>Watch it run: the real controller in the real maze</h2>
+            <p>This simulation runs the loop from my final Task 4 file branch for branch: the same thresholds, duty cycles, and pulse and pause timings. The maze is the Task 3 design we navigated, redrawn from the AutoCAD file above. The motors and sensors are models, so the exact path changes a little from run to run, just as it did in the lab.</p>
+
+            <div class="widget maze" id="maze-sim" aria-label="Maze robot simulation">
+              <div class="widget-head">
+                <p>Simulation · <span id="z-status">Ready · press Run the maze</span></p>
+                <div class="seg" role="group" aria-label="Simulation speed">
+                  <button type="button" data-speed="1" aria-pressed="false">1× real time</button>
+                  <button type="button" data-speed="4" aria-pressed="true">4×</button>
+                </div>
+              </div>
+              <div class="maze-grid">
+                <canvas class="maze-canvas" role="img" aria-label="Top-down view of the maze with the robot, its path, and the cones of its front and side ultrasonic sensors"></canvas>
+                <div class="maze-side">
+                  <div class="maze-states" aria-label="Controller state">
+                    <span data-s="AVOIDING">AVOIDING</span><span data-s="AWAY_FROM_WALL">AWAY</span><span data-s="TOWARD_WALL">TOWARD</span><span data-s="WALL_FOLLOWING">FOLLOW</span><span data-s="END">END</span>
+                  </div>
+                  <div class="maze-readout">
+                    <div class="fact"><span>Front sensor</span><strong id="z-front">–</strong></div>
+                    <div class="fact"><span>Side sensor</span><strong id="z-side">–</strong></div>
+                    <div class="fact duty"><span>Left motor duty</span><strong id="z-left">–</strong></div>
+                    <div class="fact duty"><span>Right motor duty</span><strong id="z-right">–</strong></div>
+                    <div class="fact"><span>Robot time</span><strong id="z-time">–</strong></div>
+                    <div class="fact"><span>Wall touches</span><strong id="z-touch">–</strong></div>
+                  </div>
+                  <div class="maze-btns">
+                    <button type="button" class="btn btn-primary" id="z-run">▶ Run the maze</button>
+                    <button type="button" class="btn" id="z-reset">↺ Reset</button>
+                  </div>
+                  <div class="serial maze-serial" id="z-serial" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <div class="maze-kf">
+                <div class="maze-kf-head">
+                  <h3>Inside the sensors: raw readings vs a Kalman filter</h3>
+                  <div class="seg" role="group" aria-label="Sensor to plot">
+                    <button type="button" data-sensor="side" aria-pressed="true">Side</button>
+                    <button type="button" data-sensor="front" aria-pressed="false">Front</button>
+                  </div>
+                </div>
+                <div class="maze-legend" aria-hidden="true">
+                  <span><i class="truth"></i>True distance</span>
+                  <span><i class="raw"></i>HC-SR04 reading</span>
+                  <span><i class="est"></i>Kalman estimate</span>
+                  <span><i class="rej">×</i>Rejected spike</span>
+                </div>
+                <svg class="maze-chart" viewBox="0 0 640 210" role="img" aria-label="The last 40 readings from the selected sensor: true distance, raw reading, Kalman filter estimate, and readings the filter rejected"></svg>
+                <div class="maze-kf-stats">
+                  <span>Latest reading <b id="k-last">–</b></span>
+                  <span>Estimate <b id="k-est">–</b></span>
+                  <span>Trust in reading (K) <b id="k-trust">–</b></span>
+                </div>
+                <div class="maze-kf-stats muted"><span id="k-counts"></span><span id="k-rms"></span></div>
+              </div>
+            </div>
+
+            <h3>What the simulation models</h3>
+            <ul>
+              <li><strong>Controller:</strong> a direct port of <code>autonomous_navigation()</code>. One detail only showed up while porting it: after a turn, the check for room ahead uses the reading taken <em>before</em> the turn, which is always under 15 cm in that branch. So the robot always creeps 0.2 s after a left turn and 0.3 s after a right turn.</li>
+              <li><strong>Motors:</strong> speed is linear above a deadband. It's fitted so both of my calibrated pairs (24 000 / 27 000 and 35 000 / 41 500) drive straight, with a small random mismatch each run. The absolute speeds and turn rates are estimates, so the simulated robot brushes a wall now and then. Ours did too, before the clean run.</li>
+              <li><strong>Sensors:</strong> two HC-SR04s, modelled from the ElecFreaks datasheet: a 15° cone, 2–400 cm range, and noise of 3 mm plus 1&nbsp;% of the range. Cardboard hit at a steep angle sends the echo away. No echo within 30&nbsp;ms makes <code>get_distance()</code> return −1, and the loop turns that into 100 cm. About 2&nbsp;% of pings also miss at random.</li>
+              <li><strong>A quirk you may see:</strong> at some corners both sensors briefly read open space, so the <code>END</code> rule fires mid-maze. The robot waits 8 s and carries on, exactly as the real code would.</li>
+            </ul>
+
+            <h3>Would a filter have helped?</h3>
+            <p>The real robot acted on raw readings, and so does the simulated one. The chart under the maze runs a one-dimensional Kalman filter on the same readings, so you can see what one would add. Its settings come from the sensor and robot models above:</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Filter setting</th><th>Value</th><th>Why</th></tr></thead>
+                <tbody>
+                  <tr><td>Measurement noise R</td><td>(0.3 cm)² + (1&nbsp;% of reading)²</td><td>HC-SR04 accuracy</td></tr>
+                  <tr><td>Process noise Q, side</td><td>(0.10 × distance driven)²</td><td>Heading drifts about ±6° between readings</td></tr>
+                  <tr><td>Process noise Q, front</td><td>(0.15 × distance driven)²</td><td>Wheel slip and speed error. The prediction also subtracts the distance driven.</td></tr>
+                  <tr><td>After a pivot turn</td><td>Reset: trust the next reading fully</td><td>The sensors now face different walls</td></tr>
+                  <tr><td>Spike gate</td><td>Reject if the reading is more than max(2 cm, 3σ) from the estimate. Accept after three in a row.</td><td>Timeouts and stray echoes are short-lived. A real gap in the wall persists.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>The result is a little surprising. The HC-SR04 is precise, and the robot moves several centimetres between readings. So the filter trusts each new reading about 80&nbsp;% and barely smooths anything. What it would actually fix is outliers: a single timeout read as 100 cm can trigger a <code>TOWARD_WALL</code> pulse, or even the 8-second <code>END</code> stop if both sensors miss at the same time. The gate drops those, and it still follows a real corner after three readings.</p>
+          </section>
+
           <section id="reflection">
             <h2>Reflection</h2>
             <div class="callout quote"><p>The breakthrough came from deleting code, not writing more.</p></div>
@@ -294,5 +378,6 @@
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/maze-sim.js?v=maze1"></script>
 </body>
 </html>

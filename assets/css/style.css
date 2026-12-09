@@ -601,3 +601,56 @@ pre .n { color: var(--warn); }
   .mppt .mppt-ctl { order: 8; }
   .mppt .mppt-ctl:first-of-type { margin-top: 16px; }
 }
+
+/* ---------- Maze robot simulator ---------- */
+.maze-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(220px, 1fr); gap: clamp(14px, 3vw, 22px); align-items: start; }
+@media (max-width: 700px) { .maze-grid { grid-template-columns: minmax(0, 1fr); } }
+.maze-canvas { display: block; width: 100%; aspect-ratio: 139 / 177; border-radius: var(--radius); background: var(--surface-2); }
+.maze-states { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.maze-states span { font: 500 0.72rem/1 var(--font-mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--text-3); transition: background 0.12s, color 0.12s; }
+.maze-states span.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.maze-readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.maze-readout .fact { padding: 8px 10px; }
+.maze-readout .fact span { display: block; font-size: 0.74rem; }
+.maze-readout .fact strong { font: 500 0.98rem/1.4 var(--font-mono); letter-spacing: 0; white-space: nowrap; }
+.maze-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.maze-btns .btn { padding: 9px 12px; font-size: 0.86rem; }
+.serial.maze-serial { height: 108px; font-size: 0.68rem; line-height: 1.55; margin-top: 12px; padding: 8px 10px; }
+.maze-kf { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 16px; }
+.maze-kf-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.maze-kf-head h3 { margin: 0; font-size: 1rem; }
+.maze-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 0.76rem/1.2 var(--font-mono); color: var(--text-2); margin-bottom: 4px; }
+.maze-legend i { display: inline-block; width: 16px; height: 0; vertical-align: middle; margin-right: 6px; font-style: normal; }
+.maze-legend i.truth { border-top: 2px dashed var(--text-3); }
+.maze-legend i.raw { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.maze-legend i.est { border-top: 2.5px solid var(--accent); }
+.maze-legend i.rej { width: auto; height: auto; color: var(--warn); font-weight: 600; vertical-align: 0; }
+.maze-chart { display: block; width: 100%; height: auto; color: var(--ok); }
+.maze-chart .k-grid { stroke: var(--border); stroke-width: 1; }
+.maze-chart .k-tick { fill: var(--text-3); font: 400 11px var(--font-mono); }
+.maze-chart .k-thr { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 4; }
+.maze-chart .k-thr-label { fill: var(--text-3); font: 400 10px var(--font-mono); }
+.maze-chart .k-truth { stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.maze-chart .k-est { stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+.maze-chart .k-raw { fill: var(--warn); }
+.maze-chart .k-rej { stroke: var(--warn); stroke-width: 2; }
+.maze-kf-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; font: 500 0.78rem/1.5 var(--font-mono); color: var(--text-3); }
+.maze-kf-stats b { color: var(--text); font-weight: 500; }
+@media (max-width: 600px) {
+  .maze { display: flex; flex-direction: column; }
+  .maze .maze-grid, .maze .maze-side { display: contents; }
+  .maze .widget-head { order: 1; margin-bottom: 10px; }
+  .maze .maze-canvas { order: 2; }
+  .maze .maze-btns { order: 3; margin: 10px 0; }
+  .maze .maze-btns .btn { flex: 1; justify-content: center; }
+  .maze .maze-states { order: 4; margin-bottom: 8px; }
+  .maze .maze-states span { flex: 1; text-align: center; padding: 6px 2px; font-size: 0.66rem; }
+  .maze .maze-readout { order: 5; gap: 6px; margin-bottom: 0; }
+  .maze .maze-readout .fact { padding: 6px 9px; }
+  .maze .maze-readout .fact.duty { display: none; }
+  .maze .maze-readout .fact strong { font-size: 0.86rem; }
+  .maze .maze-serial { order: 6; height: 76px; }
+  .maze .maze-kf { order: 7; }
+  .maze-chart .k-tick { font-size: 12px; }
+  .maze-chart .k-thr-label { font-size: 11px; }
+}
