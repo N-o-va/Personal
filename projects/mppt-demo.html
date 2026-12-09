@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=mppt4">
+  <link rel="stylesheet" href="../assets/css/style.css?v=mppt5">
 </head>
 <body>
   <header class="site-header">
@@ -51,7 +51,7 @@
         <dl class="cs-meta">
           <div><dt>Topic</dt><dd>Spacecraft electrical power systems</dd></div>
           <div><dt>Trackers</dt><dd>Perturb &amp; observe · Incremental conductance · Fixed voltage</dd></div>
-          <div><dt>Model</dt><dd>6-cell triple-junction string, single-diode cells</dd></div>
+          <div><dt>Model</dt><dd>6 × AZUR SPACE 3G30-Advanced cells in series (datasheet values)</dd></div>
           <div><dt>Built with</dt><dd>Plain JavaScript and SVG</dd></div>
         </dl>
       </section>
@@ -154,21 +154,24 @@ p_prev = <span class="n">0</span>
 
           <section id="model">
             <h2>The model behind it</h2>
-            <p>The string is six triple-junction cells in series, following the ideal single-diode equation:</p>
+            <p>The string is six 30 cm² AZUR SPACE 3G30-Advanced triple-junction cells in series, the cell family used on many CubeSat body-mounted panels. Six cells in series is a typical string for one side of a 6U satellite. The string follows the ideal single-diode equation:</p>
             <pre><code>I = I<sub>sc</sub> − I<sub>0</sub> · (e<sup>V / (n · N<sub>s</sub> · kT/q)</sup> − 1)</code></pre>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Parameter (per cell)</th><th>Value</th></tr></thead>
+                <thead><tr><th>Per cell, beginning of life, AM0 (1367 W/m²), 28 °C</th><th>Datasheet</th><th>Model</th></tr></thead>
                 <tbody>
-                  <tr><td>Open-circuit voltage at 28 °C, full sun</td><td>2.70 V</td></tr>
-                  <tr><td>Short-circuit current at 28 °C, full sun</td><td>0.52 A</td></tr>
-                  <tr><td>Voltage temperature coefficient</td><td>−6.2 mV/°C</td></tr>
-                  <tr><td>Current temperature coefficient</td><td>+0.35 mA/°C</td></tr>
-                  <tr><td>Ideality factor (three junctions stacked)</td><td>3.6</td></tr>
+                  <tr><td>Open-circuit voltage</td><td>2.700 V</td><td>2.700 V</td></tr>
+                  <tr><td>Short-circuit current</td><td>0.515 A</td><td>0.515 A</td></tr>
+                  <tr><td>Voltage at maximum power</td><td>2.400 V</td><td>2.406 V</td></tr>
+                  <tr><td>Current at maximum power</td><td>0.499 A</td><td>0.496 A</td></tr>
+                  <tr><td>Open-circuit voltage change with temperature</td><td>−6.2 mV/°C</td><td>−6.2 mV/°C</td></tr>
+                  <tr><td>Short-circuit current change with temperature</td><td>+0.36 mA/°C</td><td>+0.36 mA/°C</td></tr>
+                  <tr><td>Maximum-power voltage change with temperature</td><td>−6.7 mV/°C</td><td>−6.6 to −6.7 mV/°C</td></tr>
                 </tbody>
               </table>
             </div>
-            <p>These are illustrative values in the range of commercial space-grade cells, not TeraLink-1 hardware data. To keep it simple, the model leaves out series and shunt resistance, converter losses, sensor noise and the converter's own dynamics. The "orbit" is sped up to 36 seconds, with about 37% of it in eclipse.</p>
+            <p>Datasheet values are from AZUR SPACE's public <a href="https://www.azurspace.com/media/uploads/file_links/file/bdb_00010892-01-00_tj3g30-advanced_8x8.pdf" rel="noopener">3G30-Advanced datasheet</a> (DB 00010892-01, April 2025) for the coverglassed assembly, with currents halved from its 60.35 cm² cell to a 30 cm² cell. The diode ideality factor (n = 3.45, three junctions stacked) is fitted so the model's maximum power point lands on the datasheet's. That puts the whole string at about 14.4 V and 7.2 W in full sun at 28 °C.</p>
+            <p>To keep it simple, the model leaves out series and shunt resistance, converter losses, sensor noise, radiation ageing and the converter's own dynamics. It also extends the datasheet's temperature coefficients (measured from 28 °C to 140 °C) down to the cold end of the orbit. The "orbit" is sped up to 36 seconds, with about 37% of it in eclipse.</p>
           </section>
         </article>
       </div>
@@ -188,6 +191,6 @@ p_prev = <span class="n">0</span>
     </div>
   </footer>
   <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/mppt.js?v=mppt4"></script>
+  <script src="../assets/js/mppt.js?v=mppt5"></script>
 </body>
 </html>

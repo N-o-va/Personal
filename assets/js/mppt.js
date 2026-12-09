@@ -14,9 +14,14 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Panel model ----------
-     Six triple-junction cells in series, as one ideal single-diode string. */
+     Six 30 cm² AZUR SPACE 3G30-Advanced triple-junction cells in series, as one
+     ideal single-diode string. Values from AZUR SPACE's public datasheet
+     DB 00010892-01 (11 Apr 2025), coverglassed assembly (CIC), BOL, AM0 1367 W/m²,
+     28 °C, with currents halved from the 60.35 cm² cell to a 30 cm² cell. The
+     ideality factor is fitted so the string's MPP lands on the datasheet's
+     Vmp 2.400 V / Imp 0.499 A per cell. */
   var KQ = 8.617e-5;                 // Boltzmann / electron charge, V/K
-  var CELL = { voc: 2.70, isc: 0.52, tRef: 28, dVoc: -0.0062, dIsc: 0.00035, n: 3.6 };
+  var CELL = { voc: 2.700, isc: 0.515, tRef: 28, dVoc: -0.0062, dIsc: 0.00036, n: 3.45 };
   var NCELLS = 6;
   var VMAX = 21, PMAX = 9, IMAX = 0.6;
 
